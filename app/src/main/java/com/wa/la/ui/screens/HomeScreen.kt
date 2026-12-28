@@ -7614,8 +7614,8 @@ private fun ToolsVaultTab(
         )
         val showPrivacyLock = groupVisible(
             SettingsCategory.PRIVACY,
-            "app lock", "lock", "pin", "biometric", "fingerprint", "screenshots", "screen",
-            stringResource(R.string.settings_applock_row_title), stringResource(R.string.settings_allow_screenshots_title)
+            "app lock", "lock", "pin", "biometric", "fingerprint",
+            stringResource(R.string.settings_applock_row_title)
         )
         // La has no Stealth page, so none of its groups show up in search either.
         val showStealthOffline = false
@@ -7990,21 +7990,6 @@ private fun ToolsVaultTab(
                             subtitle = lockSubtitle,
                             position = ExpressiveSegmentPosition.MIDDLE,
                             onClick = { showAppLockDialog = true }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.Screenshot,
-                            title = stringResource(R.string.settings_allow_screenshots_title),
-                            checked = appLockConfig.allowScreenshots,
-                            position = if (appLockConfig.mode != AppLockMode.OFF) {
-                                ExpressiveSegmentPosition.MIDDLE
-                            } else {
-                                ExpressiveSegmentPosition.BOTTOM
-                            },
-                            onInfoClick = {
-                                infoDialogContent = context.getString(R.string.settings_allow_screenshots_title) to
-                                    context.getString(R.string.settings_allow_screenshots_subtitle)
-                            },
-                            onCheckedChange = { AppLockManager.setAllowScreenshots(it) }
                         )
                         if (appLockConfig.mode != AppLockMode.OFF) {
                             ExpressiveSegmentedActionRow(

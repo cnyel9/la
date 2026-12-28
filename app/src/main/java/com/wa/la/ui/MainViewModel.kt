@@ -1142,18 +1142,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         WaRealtimeService.requestStatusMediaDownload(appContext, status, userInitiated)
     }
 
+    /** La sends the "seen" receipt by itself when a status is opened, so nothing is announced. */
     fun markStatusViewed(status: StatusEntity) {
         if (status.isViewed) return
         viewModelScope.launch {
             WaRealtimeService.markStatusViewed(appContext, status)
-                .onSuccess { sentToServer ->
-                    showToast(
-                        if (sentToServer) appString(R.string.main_view_model_marked_status_as_viewed)
-                        else appString(R.string.main_view_model_marked_status_viewed_locally)
-                    )
-                }
                 .onFailure { err ->
-                    showToast(err.message ?: appString(R.string.main_view_model_failed_to_mark_status_as_viewed))
+                    android.util.Log.w("MainViewModel", "markStatusViewed failed: ${err.message}")
                 }
         }
     }

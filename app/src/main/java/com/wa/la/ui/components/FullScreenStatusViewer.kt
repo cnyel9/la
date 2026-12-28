@@ -553,16 +553,14 @@ private fun StatusGroupPage(
         }
     }
 
-    var markedViewedLocally by remember(current.id) { mutableStateOf(current.isViewed) }
-    LaunchedEffect(current.isViewed) {
-        if (current.isViewed) {
-            markedViewedLocally = true
-        }
-    }
-
     // #568: grey ring once watched. Local only; the "seen" receipt still waits for Mark as viewed.
     LaunchedEffect(current.id, isPageActive) {
         if (isPageActive) com.wa.la.core.service.LocallySeenStatuses.markSeen(viewerContext, current.id)
+    }
+    // La has no "Mark viewed" button. A status counts as seen on WhatsApp as soon as it is opened,
+    // the way the official app does it.
+    LaunchedEffect(current.id, isPageActive, current.isViewed) {
+        if (isPageActive && !current.isViewed && !group.isOwn) onStatusViewed(current)
     }
 
     LaunchedEffect(current.id, isPageActive, isMediaPending) {
@@ -871,42 +869,6 @@ private fun StatusGroupPage(
                         )
                     }
                 }
-                if (!group.isOwn) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(WuppRadius.XLarge))
-                            .background(
-                                if (markedViewedLocally) WuppFixedColors.Accent.copy(alpha = 0.22f)
-                                else WuppFixedColors.Control.copy(alpha = 0.85f)
-                            )
-                            .clickable {
-                                if (!markedViewedLocally) {
-                                    markedViewedLocally = true
-                                    onStatusViewed(current)
-                                } else {
-                                    Toast.makeText(context, appString(R.string.full_screen_status_viewer_already_marked_as_viewed), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (markedViewedLocally) Icons.Rounded.DoneAll else Icons.Rounded.Visibility,
-                            contentDescription = if (markedViewedLocally) appString(R.string.full_screen_status_viewer_viewed) else appString(R.string.ui_full_screen_status_viewer_mark_as_viewed),
-                            tint = if (markedViewedLocally) WuppFixedColors.Accent else Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (markedViewedLocally) appString(R.string.full_screen_status_viewer_viewed) else appString(R.string.full_screen_status_viewer_mark_viewed),
-                            color = if (markedViewedLocally) WuppFixedColors.Accent else Color.White,
-                            fontSize = WuppTextSize.Label,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
                 Box {
                     IconButton(onClick = { showOverflow = true }) {
                         Icon(
@@ -920,16 +882,6 @@ private fun StatusGroupPage(
                         onDismissRequest = { showOverflow = false },
                         containerColor = Color(0xFF243137)
                     ) {
-                        if (!group.isOwn && !markedViewedLocally) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ui_full_screen_status_viewer_mark_as_viewed), color = Color.White) },
-                                onClick = {
-                                    showOverflow = false
-                                    markedViewedLocally = true
-                                    onStatusViewed(current)
-                                }
-                            )
-                        }
                         if (mediaFile != null) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.ui_full_screen_media_viewer_save_to_gallery), color = Color.White) },

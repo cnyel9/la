@@ -43,7 +43,8 @@ data class AppLockConfig(
     /** Show who wrote and what they said in notifications even while Wupp is locked. */
     val showNotificationContentWhileLocked: Boolean = false,
     val hideLockedChatsBehindLock: Boolean = false,
-    val allowScreenshots: Boolean = true,
+    /** La: screenshots inside the app are never allowed, so this stays false. */
+    val allowScreenshots: Boolean = false,
     val hasCustomPin: Boolean = false,
     val hasSecretCode: Boolean = false
 )
@@ -129,7 +130,7 @@ object AppLockManager {
                 hideInRecents = prefs.getBoolean(KEY_HIDE_RECENTS, true),
                 showNotificationContentWhileLocked = prefs.getBoolean(KEY_NOTIF_CONTENT_WHILE_LOCKED, false),
                 hideLockedChatsBehindLock = prefs.getBoolean(KEY_HIDE_LOCKED_CHATS, false) || hasSecretCode,
-                allowScreenshots = prefs.getBoolean(KEY_ALLOW_SCREENSHOTS, true),
+                allowScreenshots = false,
                 hasCustomPin = hasPin,
                 hasSecretCode = hasSecretCode
             )
@@ -342,8 +343,9 @@ object AppLockManager {
     }
 
     fun setAllowScreenshots(allow: Boolean) {
-        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, allow).apply()
-        _config.value = _config.value.copy(allowScreenshots = allow)
+        // La: screenshots stay blocked, whatever a restored backup says.
+        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, false).apply()
+        _config.value = _config.value.copy(allowScreenshots = false)
     }
 
     internal fun resolveWindowPrivacyPolicy(
