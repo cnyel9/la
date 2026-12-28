@@ -237,7 +237,6 @@ class WuppBackdropState internal constructor(
      * glass surface has no source to sample, and in that case La shows the frosted fallback instead.
      */
     var hasSource: Boolean by mutableStateOf(false)
-        private set
 }
 
 @Composable
