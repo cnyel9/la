@@ -77,7 +77,7 @@ object Whatsbridge {
                 .url(url)
                 .cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
             var contentTypeHeader: String? = null
-            for ((k, v) in com.wa.beastclient.core.network.WuppHttpClient.parseHeadersJson(headersJson)) {
+            for ((k, v) in com.wa.la.core.network.WuppHttpClient.parseHeadersJson(headersJson)) {
                 if (k.equals("Content-Type", ignoreCase = true)) {
                     contentTypeHeader = v
                 }
@@ -95,7 +95,7 @@ object Whatsbridge {
             }
             reqBuilder.method(upperMethod, requestBody)
 
-            com.wa.beastclient.core.network.WuppHttpClient.nativeBridgeClient
+            com.wa.la.core.network.WuppHttpClient.nativeBridgeClient
                 .newCall(reqBuilder.build())
                 .execute()
                 .use { response ->
@@ -119,12 +119,12 @@ object Whatsbridge {
                     out.toByteArray()
                 }
         } catch (t: java.net.SocketTimeoutException) {
-            com.wa.beastclient.core.network.WuppHttpClient.encodeNativeHttpError(
+            com.wa.la.core.network.WuppHttpClient.encodeNativeHttpError(
                 isTimeout = true,
                 message = t.message ?: "socket timeout"
             )
         } catch (t: Throwable) {
-            com.wa.beastclient.core.network.WuppHttpClient.encodeNativeHttpError(
+            com.wa.la.core.network.WuppHttpClient.encodeNativeHttpError(
                 isTimeout = false,
                 message = t.message ?: t.javaClass.simpleName
             )
