@@ -51,7 +51,7 @@ val hasLocalSigningKey: Boolean = signingProps.getProperty("storeFile")?.let {
 } == true
 
 android {
-    namespace = "com.wa.beastclient"
+    namespace = "com.wa.la"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -59,7 +59,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.wupp.app"
+        applicationId = "com.wa.la"
         minSdk = 26
         // Play Protect warns about apps whose target is more than two Android versions behind
         // the phone ("built for an older version of Android"). Keep this within two of the latest.
@@ -168,7 +168,7 @@ androidComponents {
             val abiLabel = abiFilter ?: "universal"
             (output as? com.android.build.api.variant.impl.VariantOutputImpl)
                 ?.outputFileName
-                ?.set("Wupp-${wuppVersionName}-${abiLabel}${suffix}.apk")
+                ?.set("La-${wuppVersionName}-${abiLabel}${suffix}.apk")
         }
     }
 }
@@ -259,8 +259,9 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-gif:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
     implementation("com.google.zxing:core:3.5.3")
-    implementation("io.github.kyant0:backdrop:2.0.2")
-    implementation("io.github.kyant0:shapes:1.2.1")
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-glass:2.2.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
