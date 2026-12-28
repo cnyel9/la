@@ -280,7 +280,9 @@ internal fun Modifier.laGlass(
     val live = isLiveBackdrop(state)
     return if (live) {
         val style = rememberGlassStyle(shape, blurRadius, refraction, tint, alpha, rimAlpha, chromatic)
-        this.hazeGlass(input = HazeInput.Backdrop(state!!.hazeState), style = style)
+        // La always marks what sits under its glass with wuppBackdropSource, so it names the sources
+        // directly instead of asking Haze to find a native window backdrop.
+        this.hazeGlass(input = HazeInput.Sources(state!!.hazeState), style = style)
     } else {
         this.background(tint.copy(alpha = (alpha + 0.22f).coerceAtMost(0.96f)), shape)
     }
@@ -654,7 +656,7 @@ fun WuppGlassTopBar(
             .then(
                 if (hasLiveBackdrop) {
                     Modifier.hazeBlur(
-                        input = HazeInput.Backdrop(backdropState!!.hazeState),
+                        input = HazeInput.Sources(backdropState.hazeState),
                         style = HazeBlurStyle { blurRadius(16.dp); backgroundColor(Color.Transparent) }
                     )
                 } else {

@@ -192,7 +192,7 @@ fun WuppSwitch(
                         Modifier
                             .shadow(elevation = 5.dp, shape = CircleShape, clip = false)
                             .hazeGlass(
-                                input = HazeInput.Backdrop(trackHaze),
+                                input = HazeInput.Sources(trackHaze),
                                 style = GlassStyle.clear.then {
                                     shape(CircleShape)
                                     tint(body.copy(alpha = 0.18f + 0.30f * (1f - held.value)))

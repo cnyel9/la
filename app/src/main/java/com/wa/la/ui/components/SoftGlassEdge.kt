@@ -130,7 +130,7 @@ private fun SoftGlassEdge(
                     // Blur first. Coming second it also reads past the edge of the screen, where
                     // there's nothing, and sharp outlines show through there.
                     .hazeBlur(
-                        input = HazeInput.Backdrop(backdropState.hazeState),
+                        input = HazeInput.Sources(backdropState.hazeState),
                         style = HazeBlurStyle { blurRadius(step.radius); backgroundColor(Color.Transparent) }
                     )
             )
