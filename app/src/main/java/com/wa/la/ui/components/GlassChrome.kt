@@ -656,7 +656,7 @@ fun WuppGlassTopBar(
             .then(
                 if (hasLiveBackdrop) {
                     Modifier.hazeBlur(
-                        input = HazeInput.Sources(backdropState.hazeState),
+                        input = HazeInput.Sources(backdropState!!.hazeState),
                         style = HazeBlurStyle { blurRadius(16.dp); backgroundColor(Color.Transparent) }
                     )
                 } else {
