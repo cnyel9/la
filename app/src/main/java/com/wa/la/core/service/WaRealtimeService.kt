@@ -6772,8 +6772,9 @@ class WaRealtimeService : Service() {
          * View-once media can always be downloaded locally when keys exist without sending an
          * automatic played/read receipt; the user decides when to mark it as seen.
          */
+        /** La never saves View Once media. It is opened in the official app, like standard mode. */
         internal fun isViewOnceDownloadAllowed(isAndroidCompanion: Boolean): Boolean =
-            isAndroidCompanion
+            false
 
         internal fun isViewOnceBlockedDownload(
             msg: ChatMessage,

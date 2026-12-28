@@ -7728,11 +7728,8 @@ private fun ToolsVaultTab(
             "media visibility", "gallery", "hide contact media", "photos",
             stringResource(R.string.settings_group_gallery)
         )
-        val showStorageSaved = groupVisible(
-            SettingsCategory.STORAGE,
-            "deleted", "edited", "history", "vault", "call recordings", "sticker studio", "saved",
-            stringResource(R.string.home_saved_items)
-        )
+        // La has no Saved items: no deleted-message history, media vault or Sticker Studio.
+        val showStorageSaved = false
         // La has no Help page.
         val showHelp = false
         val showUpdates = groupVisible(
