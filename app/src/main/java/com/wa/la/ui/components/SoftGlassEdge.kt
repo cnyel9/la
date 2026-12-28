@@ -20,8 +20,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
 import com.wa.la.ui.theme.LocalWaColors
 import com.wa.la.ui.theme.WaColors
 
@@ -128,10 +129,9 @@ private fun SoftGlassEdge(
                     }
                     // Blur first. Coming second it also reads past the edge of the screen, where
                     // there's nothing, and sharp outlines show through there.
-                    .hazeEffect(
-                        state = backdropState.hazeState,
-                        style = HazeStyle.Unmuted,
-                        blurRadius = step.radius
+                    .hazeBlur(
+                        input = HazeInput.Backdrop(backdropState.hazeState),
+                        style = HazeBlurStyle { blurRadius(step.radius); backgroundColor(Color.Transparent) }
                     )
             )
         }

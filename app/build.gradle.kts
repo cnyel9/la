@@ -260,6 +260,7 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
     implementation("com.google.zxing:core:3.5.3")
     implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.2.0")
     implementation("dev.chrisbanes.haze:haze-glass:2.2.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

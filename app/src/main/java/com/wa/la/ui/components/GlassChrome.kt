@@ -96,7 +96,9 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.wa.la.ui.theme.contrastingContentColor
 import dev.chrisbanes.haze.glass.GlassOptics
 import dev.chrisbanes.haze.glass.GlassStyle
@@ -642,7 +644,10 @@ fun WuppGlassTopBar(
             // Haze blurs the content scrolling under the header; the tint on top keeps text readable.
             .then(
                 if (hasLiveBackdrop) {
-                    Modifier.hazeEffect(state = backdropState!!.hazeState, style = HazeStyle.Unmuted, blurRadius = 16.dp)
+                    Modifier.hazeBlur(
+                        input = HazeInput.Backdrop(backdropState.hazeState),
+                        style = HazeBlurStyle { blurRadius(16.dp); backgroundColor(Color.Transparent) }
+                    )
                 } else {
                     Modifier
                 }
