@@ -1,3 +1,10 @@
+## [1.0.3] - 2026-12-29
+
+- Statuses count as seen on WhatsApp as soon as you open them, like the official app. The "Mark viewed" button is gone.
+- Screenshots inside La are always blocked, so the "Allow screenshots" switch is gone.
+- Removed Saved items: deleted-message history, the media vault and Sticker Studio.
+- View Once photos and videos are opened in the official app and are never saved in La.
+
 ## [1.0.2] - 2026-12-28
 
 - Smooth mode is off by default, so the glass blur stays on every phone.
