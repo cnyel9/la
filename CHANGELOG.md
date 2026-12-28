@@ -1,3 +1,8 @@
+## [1.0.2] - 2026-12-28
+
+- Smooth mode is off by default, so the glass blur stays on every phone.
+- Removed the "Receive pre-release updates" switch and the Help and feedback page.
+
 ## [1.0.1] - 2026-12-28
 
 - Signed with La's own release key, so updates install over this version without logging you out.
