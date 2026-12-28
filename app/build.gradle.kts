@@ -268,7 +268,7 @@ dependencies {
     implementation("dev.ffmpegkit-maintained:whisper-android:1.0.0")
 
     // Only for checkReleaseDex above; nothing from it ends up in the app. Apache-2.0 and BSD.
-    dexCheck("com.android.tools.smali:smali-dexlib2:3.0.9")
+    dexCheck("com.android.tools.smali:smali-dexlib2:3.0.10")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
