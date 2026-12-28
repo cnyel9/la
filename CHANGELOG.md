@@ -1,3 +1,8 @@
+## [1.0.1] - 2026-12-28
+
+- Signed with La's own release key, so updates install over this version without logging you out.
+- Dependabot pull requests are off until La is stable.
+
 ## [1.0.0] - 2026-12-28
 
 - First La release: a WhatsApp companion app that keeps HD and Original photo and video quality.
