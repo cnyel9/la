@@ -7315,7 +7315,6 @@ private fun ToolsVaultTab(
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
     val isSwitchingAccount by viewModel.isSwitchingAccount.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
-    val includePreReleases by viewModel.includePreReleases.collectAsStateWithLifecycle()
     val updatePopupEnabled by viewModel.updatePopupEnabled.collectAsStateWithLifecycle()
     var ownProfile by remember { mutableStateOf(OwnProfileUi()) }
     var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.ALL) }
@@ -7734,12 +7733,8 @@ private fun ToolsVaultTab(
             "deleted", "edited", "history", "vault", "call recordings", "sticker studio", "saved",
             stringResource(R.string.home_saved_items)
         )
-        val showHelp = groupVisible(
-            SettingsCategory.HELP,
-            "help", "bug", "feature", "feedback", "github", "telegram", "community", "group", "about",
-            "log", "logs", "crash", "diagnostic", "share", "save",
-            stringResource(R.string.settings_page_help)
-        )
+        // La has no Help page.
+        val showHelp = false
         val showUpdates = groupVisible(
             SettingsCategory.UPDATES,
             "update", "version", "pre-release", "beta", "popup", "pop-up",
@@ -7832,12 +7827,6 @@ private fun ToolsVaultTab(
                             title = stringResource(R.string.settings_language_title),
                             subtitle = langSubtitle,
                             onClick = { showLanguageDialog = true }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = SettingsCategory.HELP.icon,
-                            title = SettingsCategory.HELP.label,
-                            subtitle = SettingsCategory.HELP.subtitle,
-                            onClick = { openCategory(SettingsCategory.HELP) }
                         )
                         ExpressiveSegmentedActionRow(
                             icon = SettingsCategory.UPDATES.icon,
@@ -9448,17 +9437,6 @@ private fun ToolsVaultTab(
                             checked = updatePopupEnabled,
                             position = ExpressiveSegmentPosition.MIDDLE,
                             onCheckedChange = { viewModel.setUpdatePopupEnabled(it) }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.Flask,
-                            title = appString(R.string.home_receive_pre_release_updates),
-                            checked = includePreReleases,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_receive_pre_release_updates) to
-                                    appString(R.string.home_tester_channel_fetches_github_pre_releases)
-                            },
-                            onCheckedChange = { viewModel.setIncludePreReleases(it) }
                         )
                     }
                 }

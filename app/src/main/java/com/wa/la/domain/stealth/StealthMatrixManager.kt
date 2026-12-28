@@ -206,7 +206,7 @@ data class GlobalStealthConfig(
     val quickReactionEmojis: List<String> = StealthMatrixManager.DEFAULT_QUICK_REACTIONS,
     val classicFlatLook: Boolean = false,
     /** Smooth mode: "auto" (on for lower-end phones), "on" or "off". See DevicePerformance. */
-    val smoothMode: String = "auto",
+    val smoothMode: String = "off",
     val statusVerticalLayout: Boolean = false,
     val alwaysShowContactBio: Boolean = true,
     val compactChatRows: Boolean = false,
@@ -681,7 +681,7 @@ object StealthMatrixManager {
             useSystemFont = prefs.getBoolean(KEY_USE_SYSTEM_FONT, false),
             quickReactionEmojis = parseQuickReactions(prefs.getString(KEY_QUICK_REACTIONS, null)),
             classicFlatLook = prefs.getBoolean(KEY_CLASSIC_LOOK, false),
-            smoothMode = prefs.getString(KEY_SMOOTH_MODE, null) ?: "auto",
+            smoothMode = prefs.getString(KEY_SMOOTH_MODE, null) ?: "off",
             statusVerticalLayout = prefs.getBoolean(KEY_STATUS_VERTICAL, false),
             alwaysShowContactBio = prefs.getBoolean(KEY_ALWAYS_SHOW_BIO, true),
             compactChatRows = prefs.getBoolean(KEY_COMPACT_CHAT_ROWS, false),
