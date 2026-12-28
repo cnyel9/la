@@ -153,7 +153,7 @@ class MessageInfoPageScreenshotTest {
     fun ownMessageMayBeFromWupp() {
         val msg = mine("Acha", "READ").copy(id = "3EB0" + "7".repeat(18))
         page(msg, isGroup = false, receipts = emptyList(), name = "message_info_sent_from_own")
-        composeRule.onNodeWithText("Wupp, web or desktop (likely)").assertExists()
+        composeRule.onNodeWithText("La, web or desktop (likely)").assertExists()
     }
 
     @Test

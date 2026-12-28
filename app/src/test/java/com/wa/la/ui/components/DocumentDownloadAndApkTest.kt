@@ -29,15 +29,15 @@ class DocumentDownloadAndApkTest {
     @Test
     fun captionedApkPreservesFilenameExtensionAndExportName() {
         val msg = docMsg(
-            body = "Wupp-release.apk\nInstall this build",
+            body = "La-release.apk\nInstall this build",
             mimeType = "application/octet-stream"
         )
         assertTrue(isDocumentMessage(msg))
         assertTrue(isApkDocument(msg, File("/tmp/doc1.bin")))
         assertEquals("APK", resolveDocumentExtensionLabel(msg.mimeType, msg.body))
-        assertEquals("Wupp-release.apk", resolveDocumentDisplayName(msg, msg.mimeType, File("/tmp/doc1.bin")))
+        assertEquals("La-release.apk", resolveDocumentDisplayName(msg, msg.mimeType, File("/tmp/doc1.bin")))
         assertEquals("Install this build", resolveDocumentCaptionLine(msg.body))
-        assertEquals("Wupp-release.apk", buildDocumentExportFileName(msg, File("/tmp/doc1.bin")))
+        assertEquals("La-release.apk", buildDocumentExportFileName(msg, File("/tmp/doc1.bin")))
     }
 
     @Test

@@ -101,7 +101,7 @@ private fun SoftGlassEdge(
     fade: Dp,
     modifier: Modifier = Modifier
 ) {
-    if (!backdropState.live || fade <= 0.dp) return
+    if (!backdropState.live || !backdropState.hasSource || fade <= 0.dp) return
     val colors = LocalWaColors.current
     val tint = resolveChromeBarTintColor(colors)
     val tintAlpha = if (colors.isDark) SOFT_EDGE_TINT_DARK else SOFT_EDGE_TINT_LIGHT

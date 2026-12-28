@@ -231,7 +231,14 @@ class WuppBackdropState internal constructor(
      * then the content isn't recorded at all and the glass shows the frosted (more opaque) look.
      */
     val live: Boolean
-)
+) {
+    /**
+     * True once some content has been recorded with [wuppBackdropSource]. Haze draws nothing when a
+     * glass surface has no source to sample, and in that case La shows the frosted fallback instead.
+     */
+    var hasSource: Boolean by mutableStateOf(false)
+        private set
+}
 
 @Composable
 fun rememberWuppBackdropState(): WuppBackdropState {
@@ -241,15 +248,18 @@ fun rememberWuppBackdropState(): WuppBackdropState {
 }
 
 /** True when [state] can be sampled for live glass. */
-internal fun isLiveBackdrop(state: WuppBackdropState?): Boolean = state?.live == true
+internal fun isLiveBackdrop(state: WuppBackdropState?): Boolean = state?.live == true && state.hasSource
 
 /**
  * Records this content so glass above it can blur it. Skipped when the backdrop isn't live:
  * recording re-draws the whole content into an extra layer on every frame, which is wasted
  * work when nothing samples it.
  */
-fun Modifier.wuppBackdropSource(state: WuppBackdropState): Modifier =
-    if (state.live) this.hazeSource(state.hazeState) else this
+fun Modifier.wuppBackdropSource(state: WuppBackdropState): Modifier {
+    if (!state.live) return this
+    state.hasSource = true
+    return this.hazeSource(state.hazeState)
+}
 
 /**
  * La's glass, drawn by Haze. [tint] with [alpha] is the surface color, [blurRadius] how soft the
