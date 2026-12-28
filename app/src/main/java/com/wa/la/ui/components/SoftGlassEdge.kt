@@ -20,9 +20,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.hazeBlur
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.wa.la.ui.theme.LocalWaColors
 import com.wa.la.ui.theme.WaColors
 
@@ -101,7 +101,7 @@ private fun SoftGlassEdge(
     fade: Dp,
     modifier: Modifier = Modifier
 ) {
-    if (!backdropState.live || !backdropState.hasSource || fade <= 0.dp) return
+    if (!backdropState.live || fade <= 0.dp) return
     val colors = LocalWaColors.current
     val tint = resolveChromeBarTintColor(colors)
     val tintAlpha = if (colors.isDark) SOFT_EDGE_TINT_DARK else SOFT_EDGE_TINT_LIGHT
@@ -127,11 +127,15 @@ private fun SoftGlassEdge(
                             blendMode = BlendMode.DstIn
                         )
                     }
-                    // Blur first. Coming second it also reads past the edge of the screen, where
-                    // there's nothing, and sharp outlines show through there.
-                    .hazeBlur(
-                        input = HazeInput.Sources(backdropState.hazeState),
-                        style = HazeBlurStyle { blurRadius(step.radius); backgroundColor(Color.Transparent) }
+                    .drawPlainBackdrop(
+                        backdrop = backdropState.backdrop,
+                        shape = { RectangleShape },
+                        effects = {
+                            // Blur first. Coming second it also reads past the edge of the screen,
+                            // where there's nothing, and sharp outlines show through there.
+                            blur(step.radius.toPx())
+                            colorControls(saturation = step.saturation)
+                        }
                     )
             )
         }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.kyant.backdrop.isRenderEffectSupported
 import com.wa.la.ui.theme.LocalWaColors
 import com.wa.la.ui.theme.WuppTheme
 import com.wa.la.ui.theme.WuppThemeMode
@@ -83,8 +84,9 @@ class SmoothModeGlassScreenshotTest(
         }
 
         composeRule.waitForIdle()
-        // Smooth mode always turns the live glass off. Haze handles the device fallback itself.
-        assertEquals(!smooth, live)
+        // Smooth mode always turns the live glass off; otherwise it's live wherever
+        // RenderEffect exists.
+        assertEquals(!smooth && isRenderEffectSupported(), live)
         val mode = if (smooth) "smooth" else "live"
         val theme = if (dark) "dark" else "light"
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/glass_bar_${mode}_$theme.png")
