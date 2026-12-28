@@ -252,7 +252,10 @@ class LiquidGlassScreenshotTest(private val look: Look, private val theme: WuppT
                         .align(Alignment.TopEnd)
                         .padding(top = 62.dp, end = 12.dp)
                         .width(200.dp)
-                        .glassMenuSurface(glass, RoundedCornerShape(WuppRadius.XLarge))
+                        .background(
+                            LocalWaColors.current.elevatedBar.copy(alpha = 0.92f),
+                            RoundedCornerShape(WuppRadius.XLarge)
+                        )
                         .padding(vertical = 8.dp)
                 ) {
                     listOf(
