@@ -57,14 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.highlight.HighlightStyle
-import com.kyant.backdrop.shadow.Shadow
 import com.wa.la.domain.appearance.HomeAppearanceManager
 import com.wa.la.ui.icons.Icon
 import com.wa.la.ui.motion.WuppMotion
@@ -574,27 +566,9 @@ fun WuppGlassTintedCircle(
 }
 
 /**
- * [source]'s recording, drawn from another window. A menu opens in a popup window with its own
- * coordinates, so both positions are taken on the screen.
- */
-private class OtherWindowBackdrop(private val source: WuppBackdropState) : Backdrop {
-    override val isCoordinatesDependent: Boolean = true
-
-    override fun DrawScope.drawBackdrop(
-        density: Density,
-        coordinates: LayoutCoordinates?,
-        layerBlock: (GraphicsLayerScope.() -> Unit)?
-    ) {
-        val here = coordinates?.takeIf { it.isAttached } ?: return
-        val there = source.coordinates?.takeIf { it.isAttached } ?: return
-        val shift = there.positionOnScreen() - here.positionOnScreen()
-        translate(shift.x, shift.y) { drawLayer(source.backdrop.graphicsLayer) }
-    }
-}
-
-/**
- * A dropdown menu made of the same glass as the button that opens it. When the glass isn't live
- * (Smooth mode, older phones, Classic) it's the normal solid menu, so it can always be read (#485).
+ * A dropdown menu in the same glass look as the button that opens it. Haze only sees content in
+ * its own window, and a menu opens in a popup window, so La's menus use the solid Material menu
+ * with the glass rim color. It can always be read (#485).
  */
 @Composable
 fun WuppGlassMenu(
@@ -605,56 +579,17 @@ fun WuppGlassMenu(
     classicMode: Boolean = LocalWuppClassicUi.current,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (classicMode) {
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, modifier = modifier, content = content)
-        return
-    }
+    val colors = LocalWaColors.current
     val shape = RoundedCornerShape(WuppRadius.XLarge)
-    if (backdropState?.live != true) {
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            shape = shape,
-            content = content
-        )
-        return
-    }
+    val tint = colors.elevatedBar.copy(
+        alpha = resolvePopupGlassAlpha(colors.isDark, liveBlur = backdropState?.live == true, dense = true)
+    )
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         shape = shape,
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
-        shadowElevation = 10.dp,
-        modifier = Modifier.glassMenuSurface(backdropState, shape).then(modifier),
+        containerColor = tint,
+        modifier = modifier,
         content = content
-    )
-}
-
-/** The glass a menu is made of. Works from inside the menu's own window. */
-@Composable
-internal fun Modifier.glassMenuSurface(backdropState: WuppBackdropState, shape: Shape): Modifier {
-    val colors = LocalWaColors.current
-    val backdrop = remember(backdropState) { OtherWindowBackdrop(backdropState) }
-    val tint = colors.elevatedBar.copy(alpha = resolvePopupGlassAlpha(colors.isDark, liveBlur = true, dense = true))
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            vibrancy()
-            blur(14.dp.toPx())
-            lens(refractionHeight = 12.dp.toPx(), refractionAmount = 24.dp.toPx(), depthEffect = true)
-        },
-        highlight = {
-            Highlight(
-                width = 0.6.dp,
-                alpha = glassRimAlpha(colors.isDark),
-                style = HighlightStyle.Default
-            )
-        },
-        // The popup clips to its shape, so the menu's own elevation draws the shadow.
-        shadow = { Shadow(radius = 0.dp, color = Color.Transparent) },
-        onDrawSurface = { drawRect(tint) }
     )
 }

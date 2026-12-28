@@ -92,23 +92,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeEffect
 import com.wa.la.ui.theme.contrastingContentColor
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.highlight.HighlightStyle
-import com.kyant.backdrop.isRenderEffectSupported
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
-import com.kyant.shapes.Capsule
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.OpticalSizeValue
+import dev.chrisbanes.haze.glass.hazeGlass
 import com.wa.la.ui.theme.LocalWaColors
 import com.wa.la.ui.theme.LocalWuppClassicUi
 import com.wa.la.ui.theme.LocalWuppSmoothMode
@@ -225,33 +218,28 @@ internal fun resolveChromeBarSurfaceAlpha(
 }
 
 /**
- * Shared live backdrop state powered by Kyant0/AndroidLiquidGlass ([LayerBackdrop]) so floating
- * glass surfaces capture, blur, and refract scrolled content directly beneath them.
+ * Shared live backdrop state powered by Haze ([HazeState]) so floating glass surfaces capture,
+ * blur and refract scrolled content directly beneath them. La doesn't use Kyant0/AndroidLiquidGlass.
  */
 @Stable
 class WuppBackdropState internal constructor(
-    val backdrop: LayerBackdrop,
+    val hazeState: HazeState,
     /**
-     * True when glass over this backdrop really blurs and refracts it live. False on phones
-     * without RenderEffect and in Smooth mode: then the content isn't recorded at all and the
-     * glass shows the frosted (more opaque) look instead.
+     * True when glass over this backdrop really blurs and refracts it live. False in Smooth mode:
+     * then the content isn't recorded at all and the glass shows the frosted (more opaque) look.
      */
     val live: Boolean
-) {
-    /** Where the recorded content sits, for glass in another window (a menu's popup). */
-    internal var coordinates: LayoutCoordinates? = null
-}
+)
 
 @Composable
 fun rememberWuppBackdropState(): WuppBackdropState {
-    val layerBackdrop = rememberLayerBackdrop()
-    val live = !LocalWuppSmoothMode.current && isRenderEffectSupported()
-    return remember(layerBackdrop, live) { WuppBackdropState(layerBackdrop, live) }
+    val hazeState = rememberHazeState()
+    val live = !LocalWuppSmoothMode.current
+    return remember(hazeState, live) { WuppBackdropState(hazeState, live) }
 }
 
-/** The live backdrop to sample, or an empty one when [state] isn't live. */
-internal fun liveBackdropOrEmpty(state: WuppBackdropState?): Backdrop =
-    state?.takeIf { it.live }?.backdrop ?: emptyBackdrop()
+/** True when [state] can be sampled for live glass. */
+internal fun isLiveBackdrop(state: WuppBackdropState?): Boolean = state?.live == true
 
 /**
  * Records this content so glass above it can blur it. Skipped when the backdrop isn't live:
@@ -259,7 +247,71 @@ internal fun liveBackdropOrEmpty(state: WuppBackdropState?): Backdrop =
  * work when nothing samples it.
  */
 fun Modifier.wuppBackdropSource(state: WuppBackdropState): Modifier =
-    if (state.live) this.onPlaced { state.coordinates = it }.layerBackdrop(state.backdrop) else this
+    if (state.live) this.hazeSource(state.hazeState) else this
+
+/**
+ * La's glass, drawn by Haze. [tint] with [alpha] is the surface color, [blurRadius] how soft the
+ * content behind becomes, and [refraction] how strongly the edge bends it (0 = plain blur, for
+ * bars and menus). [rimAlpha] is the light caught on the edge. Without a live backdrop this is
+ * the frosted fallback for Smooth mode, which never samples the content behind it.
+ */
+@Composable
+internal fun Modifier.laGlass(
+    state: WuppBackdropState?,
+    shape: Shape,
+    blurRadius: Dp,
+    refraction: Float,
+    tint: Color,
+    alpha: Float,
+    rimAlpha: Float,
+    chromatic: Boolean = false
+): Modifier {
+    val live = isLiveBackdrop(state)
+    return if (live) {
+        val style = rememberGlassStyle(shape, blurRadius, refraction, tint, alpha, rimAlpha, chromatic)
+        this.hazeGlass(input = HazeInput.Backdrop(state!!.hazeState), style = style)
+    } else {
+        this.background(tint.copy(alpha = (alpha + 0.22f).coerceAtMost(0.96f)), shape)
+    }
+}
+
+@Composable
+private fun rememberGlassStyle(
+    shape: Shape,
+    blurRadius: Dp,
+    refraction: Float,
+    tint: Color,
+    alpha: Float,
+    rimAlpha: Float,
+    chromatic: Boolean
+): GlassStyle {
+    val corner = shape.toRoundedCornerShape()
+    return remember(shape, blurRadius, refraction, tint, alpha, rimAlpha, chromatic) {
+        GlassStyle.regular.then {
+            if (corner != null) shape(corner)
+            backgroundColor(Color.Transparent)
+            tint(tint.copy(alpha = alpha))
+            optics {
+                GlassOptics.regular.copy(
+                    refractionStrength = refraction.coerceIn(0f, 1f),
+                    refractionDetailIntensity = if (refraction > 0f) 0.4f else 0f,
+                    blurRadius = OpticalSizeValue.Fixed(blurRadius)
+                )
+            }
+            specularIntensity(0.42f)
+            rimHighlight(rimAlpha.coerceIn(0f, 1f), 1.dp, 0f)
+            edgeOutline(Color.Black.copy(alpha = 0.26f), 0.7.dp, 0.3f)
+            chromaticAberrationStrength(if (chromatic) 0.6f else 0f)
+        }
+    }
+}
+
+/** Haze's glass takes corner-based shapes only. A capsule or circle maps to a 50% radius. */
+internal fun Shape.toRoundedCornerShape(): RoundedCornerShape? = when (this) {
+    is RoundedCornerShape -> this
+    CircleShape -> RoundedCornerShape(50)
+    else -> null
+}
 
 /**
  * Where a scrolling list fades out under a header ([topEdgePx] from the top) and above a
@@ -357,9 +409,8 @@ fun Modifier.horizontalScrollEdgeFade(state: androidx.compose.foundation.ScrollS
         }
 
 /**
- * Apple-inspired Liquid Glass container backed by Kyant0/AndroidLiquidGlass (`drawBackdrop`)
- * with vibrancy, RenderEffect blur, AGSL edge refraction lens + specular highlight on Android 12+/13+,
- * clean high-contrast frosted fallback on Android 8–11, and flat Classic mode when enabled.
+ * Floating Liquid Glass container drawn by Haze (`hazeGlass`): blur, edge refraction, a specular
+ * highlight and a soft outline, with a frosted fallback in Smooth mode and a flat Classic mode.
  */
 @Composable
 fun WuppGlassContainer(
@@ -406,8 +457,7 @@ fun WuppGlassContainer(
         return
     }
 
-    val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
-    val hasLiveBackdrop = backdropState?.live == true
+    val hasLiveBackdrop = isLiveBackdrop(backdropState)
     val surfaceAlpha = surfaceAlphaOverride ?: resolveLiquidGlassSurfaceAlpha(
         isDark = colors.isDark,
         renderEffectSupported = hasLiveBackdrop
@@ -418,68 +468,30 @@ fun WuppGlassContainer(
         colors.isDark -> Color(0xFF14181C)
         else -> Color(0xFFF7F9FC)
     }
+    // Haze's refraction strength is 0..1; the old lens height/amount pair maps onto one number.
+    val refraction = if (refractionHeight > 0.dp && refractionAmount > 0.dp) {
+        (refractionAmount.value / 40f).coerceIn(0.15f, 0.9f)
+    } else 0f
 
     Box(
         modifier = modifier
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { shape },
-                effects = {
-                    if (hasLiveBackdrop) {
-                        vibrancy()
-                        blur(blurRadius.toPx())
-                        if (refractionHeight > 0.dp && refractionAmount > 0.dp) {
-                            lens(
-                                refractionHeight = refractionHeight.toPx(),
-                                refractionAmount = refractionAmount.toPx(),
-                                depthEffect = true,
-                                chromaticAberration = chromaticAberration
-                            )
-                        }
-                    }
-                },
-                highlight = {
-                    if (showHighlight) {
-                        Highlight(
-                            width = if (rimAlpha != null) 0.6.dp else 0.45.dp,
-                            alpha = rimAlpha ?: if (colors.isDark) 0.10f else 0.55f,
-                            style = HighlightStyle.Default
-                        )
-                    } else {
-                        Highlight(
-                            width = 0.dp,
-                            alpha = 0f,
-                            style = HighlightStyle.Default
-                        )
-                    }
-                },
-                shadow = {
-                    Shadow(
-                        radius = elevation,
-                        color = Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.12f)
-                    )
-                },
-                innerShadow = {
-                    InnerShadow(
-                        radius = 6.dp,
-                        alpha = if (showHighlight) (if (colors.isDark) 0.08f else 0.06f) else 0f
-                    )
-                },
-                layerBlock = press?.let { p -> { with(p) { applyTo() } } },
-                onDrawSurface = {
-                    drawRect(surfaceTint.copy(alpha = surfaceAlpha))
-                }
+            .then(press?.let { p -> Modifier.graphicsLayer { with(p) { applyTo() } } } ?: Modifier)
+            .shadow(
+                elevation = elevation,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.12f),
+                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.12f)
             )
-            .then(
-                if (!hasLiveBackdrop && showHighlight) {
-                    Modifier.border(
-                        width = 0.5.dp,
-                        color = if (colors.isDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.36f),
-                        shape = shape
-                    )
-                } else {
-                    Modifier
-                }
+            .laGlass(
+                state = backdropState,
+                shape = shape,
+                blurRadius = blurRadius,
+                refraction = refraction,
+                tint = surfaceTint,
+                alpha = surfaceAlpha,
+                rimAlpha = if (showHighlight) (rimAlpha ?: if (colors.isDark) 0.10f else 0.55f) else 0f,
+                chromatic = chromaticAberration
             ),
         contentAlignment = contentAlignment
     ) {
@@ -592,8 +604,7 @@ fun WuppGlassTopBar(
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = LocalWaColors.current
-    val hasLiveBackdrop = !classicMode && backdropState?.live == true
-    val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
+    val hasLiveBackdrop = !classicMode && isLiveBackdrop(backdropState)
     val barTint = resolveChromeBarTintColor(colors)
     // Fading headers need a denser tint than a plain bar, otherwise busy content shows through as mud.
     val barAlpha = resolveChromeBarSurfaceAlpha(
@@ -628,48 +639,28 @@ fun WuppGlassTopBar(
                     Modifier
                 }
             )
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { RectangleShape },
-                effects = {
-                    if (hasLiveBackdrop) {
-                        blur(16.dp.toPx())
-                    }
-                },
-                highlight = {
-                    Highlight(
-                        width = 0.dp,
-                        alpha = 0f,
-                        style = HighlightStyle.Default
-                    )
-                },
-                shadow = {
-                    Shadow(
-                        radius = 0.dp,
-                        color = Color.Transparent
-                    )
-                },
-                innerShadow = {
-                    InnerShadow(
-                        radius = 0.dp,
-                        alpha = 0f
-                    )
-                },
-                onDrawSurface = {
-                    if (showBottomDivider) {
-                        drawRect(barTint.copy(alpha = barAlpha))
-                    } else {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0.0f to barTint.copy(alpha = barAlpha),
-                                0.55f to barTint.copy(alpha = barAlpha * 0.92f),
-                                0.78f to barTint.copy(alpha = barAlpha * 0.5f),
-                                1.0f to Color.Transparent
-                            )
-                        )
-                    }
+            // Haze blurs the content scrolling under the header; the tint on top keeps text readable.
+            .then(
+                if (hasLiveBackdrop) {
+                    Modifier.hazeEffect(state = backdropState!!.hazeState, style = HazeStyle.Unmuted, blurRadius = 16.dp)
+                } else {
+                    Modifier
                 }
             )
+            .drawBehind {
+                if (showBottomDivider) {
+                    drawRect(barTint.copy(alpha = barAlpha))
+                } else {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.0f to barTint.copy(alpha = barAlpha),
+                            0.55f to barTint.copy(alpha = barAlpha * 0.92f),
+                            0.78f to barTint.copy(alpha = barAlpha * 0.5f),
+                            1.0f to Color.Transparent
+                        )
+                    )
+                }
+            }
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -730,8 +721,7 @@ fun WuppGlassBottomBar(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalWaColors.current
-    val hasLiveBackdrop = !classicMode && backdropState?.live == true
-    val backdrop: Backdrop = liveBackdropOrEmpty(backdropState)
+    val hasLiveBackdrop = !classicMode && isLiveBackdrop(backdropState)
     val barTint = resolveChromeBarTintColor(colors)
     val barAlpha = resolveChromeBarSurfaceAlpha(
         isDark = colors.isDark,
@@ -1171,9 +1161,8 @@ fun WuppGlassNavBar(
         return
     }
 
-    val outerBackdrop: Backdrop = liveBackdropOrEmpty(backdropState)
-    val tabsBackdrop = rememberLayerBackdrop()
-    val hasLiveBackdrop = backdropState?.live == true
+    val hasLiveBackdrop = isLiveBackdrop(backdropState)
+    val navShape = RoundedCornerShape(50)
     val homeWallpaperOn = LocalHomeWallpaperOn.current
     val barSurfaceTint = when {
         whatsAppDarkBar -> colors.appSurface
@@ -1375,38 +1364,23 @@ fun WuppGlassNavBar(
                 .weight(1f)
                 .height(if (compactIcons) 52.dp else 62.dp)
                 .graphicsLayer { translationX = panelOffsetPx }
-                .drawBackdrop(
-                    backdrop = outerBackdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        if (hasLiveBackdrop) {
-                            vibrancy()
-                            // Strong enough that text under the pill turns into soft color, not
-                            // readable words fighting with the tab labels.
-                            blur(NAV_PILL_BLUR_DP.dp.toPx())
-                            lens(
-                                refractionHeight = 16.dp.toPx(),
-                                refractionAmount = 28.dp.toPx(),
-                                depthEffect = true
-                            )
-                        }
-                    },
-                    highlight = {
-                        Highlight(
-                            width = 0.65.dp,
-                            alpha = if (colors.isDark) 0.72f else 0.94f,
-                            style = HighlightStyle.Default
-                        )
-                    },
-                    shadow = {
-                        Shadow(
-                            radius = 20.dp,
-                            color = Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.16f)
-                        )
-                    },
-                    onDrawSurface = {
-                        drawRect(barSurfaceTint.copy(alpha = barSurfaceAlpha))
-                    }
+                .shadow(
+                    elevation = 20.dp,
+                    shape = navShape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.16f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.16f)
+                )
+                // Strong blur, so text under the pill turns into soft color, not readable words
+                // fighting with the tab labels.
+                .laGlass(
+                    state = backdropState,
+                    shape = navShape,
+                    blurRadius = NAV_PILL_BLUR_DP.dp,
+                    refraction = 0.7f,
+                    tint = barSurfaceTint,
+                    alpha = barSurfaceAlpha,
+                    rimAlpha = if (colors.isDark) 0.72f else 0.94f
                 )
                 .pointerInput(tabs.size, isLtr) {
                     val velocityTracker = VelocityTracker()
@@ -1493,7 +1467,6 @@ fun WuppGlassNavBar(
                 size.coerceAtLeast(floor).sp
             }
 
-            val lensBackdrop = rememberCombinedBackdrop(outerBackdrop, tabsBackdrop)
             // The lens tint is drawn on top of the magnified icons, so it has to stay see-through.
             // A solid color here buried the selected tab's icon and label.
             val pillSurfaceTint = if (colors.isDark) {
@@ -1502,11 +1475,11 @@ fun WuppGlassNavBar(
                 colors.accentGreen.copy(alpha = (0.12f - 0.05f * pressProgress).coerceAtLeast(0.05f))
             }
 
-            // Tab labels/icons row recorded into tabsBackdrop for optical magnification by active pill
+            // Tab labels/icons are a second Haze source, so the active pill's glass bends them too.
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(tabsBackdrop),
+                    .then(if (hasLiveBackdrop) Modifier.hazeSource(backdropState!!.hazeState) else Modifier),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
@@ -1652,35 +1625,16 @@ fun WuppGlassNavBar(
                         scaleX = lensScale
                         scaleY = lensScale * verticalSquash
                     }
-                    .drawBackdrop(
-                        backdrop = lensBackdrop,
-                        shape = { Capsule() },
-                        effects = {
-                            if (hasLiveBackdrop) {
-                                lens(
-                                    refractionHeight = (6.dp + 4.dp * pressProgress).toPx(),
-                                    refractionAmount = (10.dp + 6.dp * pressProgress).toPx(),
-                                    depthEffect = true,
-                                    chromaticAberration = isScrubbing
-                                )
-                            }
-                        },
-                        highlight = {
-                            Highlight(
-                                width = 0.6.dp,
-                                alpha = (0.35f + 0.55f * pressProgress).coerceIn(0f, 1f),
-                                style = HighlightStyle.Default
-                            )
-                        },
-                        innerShadow = {
-                            InnerShadow(
-                                radius = (4.dp + 4.dp * pressProgress),
-                                alpha = if (colors.isDark) 0.14f + 0.16f * pressProgress else 0.06f + 0.10f * pressProgress
-                            )
-                        },
-                        onDrawSurface = {
-                            drawRect(pillSurfaceTint)
-                        }
+                    .laGlass(
+                        state = backdropState,
+                        shape = RoundedCornerShape(50),
+                        // Nearly clear: the pill is a lens over the selected tab's icon and label.
+                        blurRadius = 2.dp,
+                        refraction = (0.25f + 0.35f * pressProgress).coerceIn(0f, 1f),
+                        tint = pillSurfaceTint,
+                        alpha = pillSurfaceTint.alpha,
+                        rimAlpha = (0.35f + 0.55f * pressProgress).coerceIn(0f, 1f),
+                        chromatic = isScrubbing
                     )
             )
         }

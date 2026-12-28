@@ -20,9 +20,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.drawPlainBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
 import com.wa.la.ui.theme.LocalWaColors
 import com.wa.la.ui.theme.WaColors
 
@@ -127,15 +126,12 @@ private fun SoftGlassEdge(
                             blendMode = BlendMode.DstIn
                         )
                     }
-                    .drawPlainBackdrop(
-                        backdrop = backdropState.backdrop,
-                        shape = { RectangleShape },
-                        effects = {
-                            // Blur first. Coming second it also reads past the edge of the screen,
-                            // where there's nothing, and sharp outlines show through there.
-                            blur(step.radius.toPx())
-                            colorControls(saturation = step.saturation)
-                        }
+                    // Blur first. Coming second it also reads past the edge of the screen, where
+                    // there's nothing, and sharp outlines show through there.
+                    .hazeEffect(
+                        state = backdropState.hazeState,
+                        style = HazeStyle.Unmuted,
+                        blurRadius = step.radius
                     )
             )
         }
