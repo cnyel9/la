@@ -34,12 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.glass.GlassOptics
-import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.hazeGlass
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -54,6 +48,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
+import com.kyant.backdrop.isRenderEffectSupported
+import com.kyant.backdrop.shadow.Shadow
 import com.wa.la.ui.motion.WuppMotion
 import com.wa.la.ui.theme.LocalWaColors
 import com.wa.la.ui.theme.LocalWuppClassicUi
@@ -119,10 +121,9 @@ fun WuppSwitch(
         label = "switch_held"
     )
     // Only a held thumb is glass, so a page full of idle switches costs nothing extra.
-    val canRefract = !LocalWuppSmoothMode.current && !reducedMotion
+    val canRefract = isRenderEffectSupported() && !LocalWuppSmoothMode.current && !reducedMotion
     val glassThumb by remember(canRefract) { derivedStateOf { canRefract && held.value > 0.02f } }
-    // The track is recorded into its own Haze state, so only the thumb above it samples it.
-    val trackHaze = rememberHazeState()
+    val trackBackdrop = rememberLayerBackdrop()
 
     val trackOff = if (colors.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.14f)
     val thumbOn = switchThumbOn(accent)
@@ -173,7 +174,7 @@ fun WuppSwitch(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .then(if (glassThumb) Modifier.hazeSource(trackHaze) else Modifier)
+                .then(if (glassThumb) Modifier.layerBackdrop(trackBackdrop) else Modifier)
                 .clip(CircleShape)
                 .drawBehind { drawRect(lerp(trackOff, accent, position.value.coerceIn(0f, 1f))) }
         )
@@ -188,19 +189,19 @@ fun WuppSwitch(
                 }
                 .then(
                     if (glassThumb) {
-                        val body = lerp(Color.White, thumbOn, position.value.coerceIn(0f, 1f))
-                        Modifier
-                            .shadow(elevation = 5.dp, shape = CircleShape, clip = false)
-                            .hazeGlass(
-                                input = HazeInput.Sources(trackHaze),
-                                style = GlassStyle.clear.then {
-                                    shape(CircleShape)
-                                    tint(body.copy(alpha = 0.18f + 0.30f * (1f - held.value)))
-                                    optics { GlassOptics.clear.copy(refractionStrength = 0.5f) }
-                                    specularIntensity(0.9f)
-                                    rimHighlight(0.9f, 0.6.dp, 1f)
-                                }
-                            )
+                        Modifier.drawBackdrop(
+                            backdrop = trackBackdrop,
+                            shape = { CircleShape },
+                            effects = {
+                                lens(refractionHeight = 5.dp.toPx(), refractionAmount = 10.dp.toPx(), depthEffect = true)
+                            },
+                            highlight = { Highlight(width = 0.6.dp, alpha = 0.9f, style = HighlightStyle.Default) },
+                            shadow = { Shadow(radius = 5.dp, color = Color.Black.copy(alpha = 0.18f)) },
+                            onDrawSurface = {
+                                val body = lerp(Color.White, thumbOn, position.value.coerceIn(0f, 1f))
+                                drawRect(body.copy(alpha = (1f - held.value * 0.72f).coerceIn(0f, 1f)))
+                            }
+                        )
                     } else {
                         Modifier
                             .shadow(elevation = 2.dp, shape = CircleShape)
