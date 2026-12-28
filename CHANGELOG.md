@@ -1,3 +1,9 @@
+## [1.0.0] - 2026-12-28
+
+- First La release: a WhatsApp companion app that keeps HD and Original photo and video quality.
+- No Stealth features: no Ghost mode, hidden receipts, anti-delete or offline mode.
+- Glass bars and buttons drawn with Haze.
+
 # Changelog
 
 ## [Unreleased]
