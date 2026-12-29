@@ -6,8 +6,6 @@ on:
   pull_request:
     branches: ["main"]
   workflow_dispatch:
-  schedule:
-    - cron: "23 3 * * *"
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}
@@ -47,7 +45,7 @@ jobs:
             transcripts:
               - 'rustbridge/tinyasr/**'
               - 'rustbridge/src/transcribe.rs'
-              - 'app/src/main/java/com/wa/beastclient/data/media/TranscriptCatalog.kt'
+              - 'app/src/main/java/com/wa/la/data/media/TranscriptCatalog.kt'
               - '.github/scripts/fetch-transcript-models.py'
       - id: engine
         if: github.event_name == 'pull_request'
@@ -207,7 +205,7 @@ jobs:
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wupp-debug-apk
+          name: la-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
 

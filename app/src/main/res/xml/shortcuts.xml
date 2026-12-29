@@ -8,9 +8,9 @@
         android:shortcutLongLabel="@string/shortcut_camera_long"
         android:shortcutDisabledMessage="@string/shortcut_unavailable">
         <intent
-            android:action="com.wupp.app.action.SHORTCUT_CAMERA"
-            android:targetPackage="com.wupp.app"
-            android:targetClass="com.wa.beastclient.WuppActivity" />
+            android:action="com.wa.la.action.SHORTCUT_CAMERA"
+            android:targetPackage="com.wa.la"
+            android:targetClass="com.wa.la.WuppActivity" />
     </shortcut>
 
     <shortcut
@@ -21,9 +21,9 @@
         android:shortcutLongLabel="@string/shortcut_new_chat_long"
         android:shortcutDisabledMessage="@string/shortcut_unavailable">
         <intent
-            android:action="com.wupp.app.action.SHORTCUT_NEW_CHAT"
-            android:targetPackage="com.wupp.app"
-            android:targetClass="com.wa.beastclient.WuppActivity" />
+            android:action="com.wa.la.action.SHORTCUT_NEW_CHAT"
+            android:targetPackage="com.wa.la"
+            android:targetClass="com.wa.la.WuppActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
 
@@ -35,8 +35,8 @@
         android:shortcutLongLabel="@string/shortcut_settings_long"
         android:shortcutDisabledMessage="@string/shortcut_unavailable">
         <intent
-            android:action="com.wupp.app.action.SHORTCUT_SETTINGS"
-            android:targetPackage="com.wupp.app"
-            android:targetClass="com.wa.beastclient.WuppActivity" />
+            android:action="com.wa.la.action.SHORTCUT_SETTINGS"
+            android:targetPackage="com.wa.la"
+            android:targetClass="com.wa.la.WuppActivity" />
     </shortcut>
 </shortcuts>

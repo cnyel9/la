@@ -7,7 +7,7 @@ import re
 import sys
 import urllib.request
 
-CATALOG = "app/src/main/java/com/wa/beastclient/data/media/TranscriptCatalog.kt"
+CATALOG = "app/src/main/java/com/wa/la/data/media/TranscriptCatalog.kt"
 # President Kennedy's 1961 inaugural address, public domain.
 SPEECH = "https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.7.4/samples/jfk.wav"
 

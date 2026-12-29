@@ -1,8 +1,8 @@
 # Keep Rust JNI bridge & native VoIP media pipeline entrypoints
 -keep class com.wa.bridge.whatsbridge.** { *; }
 -dontwarn com.wa.bridge.**
--keepclasseswithmembers class com.wa.beastclient.core.calling.NativeVoipAudioPipeline { *; }
--keepclasseswithmembers class com.wa.beastclient.core.calling.NativeVoipVideoPipeline { *; }
+-keepclasseswithmembers class com.wa.la.core.calling.NativeVoipAudioPipeline { *; }
+-keepclasseswithmembers class com.wa.la.core.calling.NativeVoipVideoPipeline { *; }
 
 # Keep Room database & entities
 -keep class * extends androidx.room.RoomDatabase
@@ -15,7 +15,7 @@
 }
 
 # Keep WorkManager workers invoked by reflection
--keep class com.wa.beastclient.data.db.DbMaintenanceWorker {
+-keep class com.wa.la.data.db.DbMaintenanceWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
@@ -28,10 +28,10 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.wa.beastclient.**$$serializer { *; }
--keepclassmembers class com.wa.beastclient.** {
+-keep,includedescriptorclasses class com.wa.la.**$$serializer { *; }
+-keepclassmembers class com.wa.la.** {
     *** Companion;
 }
--keepclasseswithmembers class com.wa.beastclient.** {
+-keepclasseswithmembers class com.wa.la.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
