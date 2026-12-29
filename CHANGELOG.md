@@ -1,3 +1,7 @@
+## [1.1.7] - 2026-12-29
+
+- View Once taps in Standard mode now offer Android Companion relinking inside La instead of opening WhatsApp.
+
 ## [1.1.6] - 2026-12-29
 
 - Removed the first-run La Community Telegram pop-up.

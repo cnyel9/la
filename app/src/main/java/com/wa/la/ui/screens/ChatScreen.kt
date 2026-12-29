@@ -5426,15 +5426,6 @@ internal fun MessageBubbleRow(
     val handleViewOnceTap: () -> Unit = {
         when {
             hasVaultFile -> onOpenMedia()
-            !isViewOnceOpened && !viewOnceDownloadAllowed -> {
-                if (!com.wa.la.core.calling.OfficialWhatsAppHelper.openChat(context, msg.chatJid)) {
-                    Toast.makeText(
-                        context,
-                        appString(R.string.chat_official_whatsapp_not_installed),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
             !isViewOnceOpened && isDownloadingMedia -> Toast.makeText(
                 context,
                 appString(R.string.chat_downloading_view_once_media),
@@ -5707,7 +5698,7 @@ internal fun MessageBubbleRow(
                         )
                     }
 
-                    // Not opened, standard mode: can't be opened here. Points to the official app.
+                    // Not opened in standard mode: prompt Android Companion relinking inside La.
                     msg.isViewOnce && !viewOnceDownloadAllowed && !hasVaultFile -> {
                         val voKind = when (msg.msgType.uppercase()) {
                             "VIDEO" -> appString(R.string.chat_video)
@@ -5716,7 +5707,7 @@ internal fun MessageBubbleRow(
                             else -> ""
                         }
                         ViewOnceSlimRow(
-                            text = appString(R.string.chat_view_once_open_in_official_whatsapp),
+                            text = appString(R.string.home_view_once_media),
                             iconTint = if (effectiveOutgoing) colors.textPrimary else colors.brightGreen,
                             textColor = colors.textPrimary,
                             italic = false,
