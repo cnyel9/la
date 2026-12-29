@@ -1298,7 +1298,7 @@
     <string name="home_your_local_chats_and_saved_media">• Your local chats and saved media stay on this phone.\n</string>
     <string name="home_re_linking_uses_qr_code_only">• Re-linking uses QR code only (phone number linking is off in this mode).\n</string>
     <string name="home_wupp_will_sign_out_this_session_2">• La will sign out this session and take you straight to the QR code screen.\n</string>
-    <string name="home_to_receive_and_save_view_once">To receive and save View Once photos, videos, and voice notes, you need to re-link your account as an Android device.\n\n</string>
+    <string name="home_to_receive_and_save_view_once">To receive and open View Once photos, videos, and voice notes inside La, re-link your account as an Android Companion.\n\n</string>
     <string name="home_turn_off_view_once_media">Turn Off View Once Media?</string>
     <string name="home_enable_view_once_media">Enable View Once Media?</string>
     <string name="home_github_repository">GitHub Repository</string>
@@ -1424,6 +1424,7 @@
     <string name="home_disappearing_message_immunity">Disappearing Message Immunity</string>
     <string name="home_receives_opens_and_saves_view_once">Receives, opens, and saves View Once photos, videos, and voice notes. Turning this on or off requires re-linking your account.</string>
     <string name="home_view_once_media">View Once Media</string>
+    <string name="home_view_once_companion_mode_subtitle">View View Once media inside La. Requires Android Companion relinking.</string>
     <string name="home_keeps_messages_media_and_statuses_even">Keeps messages, media, and statuses even after the sender deletes them for everyone.</string>
     <string name="home_anti_delete_messages_amp_statuses">Anti-Delete Messages &amp; Statuses</string>
     <string name="home_suppresses_typing_and_recording_audio_indicators">Suppresses typing and recording audio indicators in chats.</string>

@@ -46,7 +46,7 @@ class MediaDownloadPolicyTest {
     fun standardModeNeverDownloadsViewOnceMedia() {
         // La never saves View Once media: it is opened in the official app, never here.
         assertFalse(WaRealtimeService.isViewOnceDownloadAllowed(isAndroidCompanion = false))
-        assertFalse(WaRealtimeService.isViewOnceDownloadAllowed(isAndroidCompanion = true))
+        assertTrue(WaRealtimeService.isViewOnceDownloadAllowed(isAndroidCompanion = true))
         val unopened = MessageEntity(
             id = "vo-3",
             chatJid = "123@g.us",

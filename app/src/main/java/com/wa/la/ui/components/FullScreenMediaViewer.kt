@@ -84,6 +84,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.wa.la.data.db.ChatMessage
+import com.wa.la.data.db.WaUiDatabase
+import com.wa.la.domain.security.AppLockManager
 import com.wa.la.ui.theme.LocalWuppShowSeconds
 import com.wa.la.ui.theme.LocalWuppUse24Hour
 import kotlinx.coroutines.Dispatchers
@@ -373,6 +375,15 @@ fun FullScreenMediaViewer(
             MediaOrigins.openInViewer = null
             repeat(2) { withFrameNanos { } }
         }
+        if (currentItem().isViewOnce) {
+            currentItem().localMediaPath?.let { runCatching { File(it).delete() } }
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    WaUiDatabase.getInstance(zoomContext.applicationContext).waDao()
+                        .clearLocalMediaPaths(listOf(currentItem().id))
+                }
+            }
+        }
         onDismiss()
     }
     val requestClose: () -> Unit = { if (!closing) zoomScope.launch { close() } }
@@ -398,6 +409,15 @@ fun FullScreenMediaViewer(
         }
     }
     val current = pages.firstOrNull { it.id == currentId } ?: msg
+    DisposableEffect(current.id, current.isViewOnce, viewerActivity) {
+        if (current.isViewOnce) AppLockManager.setViewOnceSecureOverride(viewerActivity, true)
+        onDispose {
+            if (current.isViewOnce) AppLockManager.setViewOnceSecureOverride(viewerActivity, false)
+        }
+    }
+    LaunchedEffect(current.id, current.isViewOnce) {
+        if (current.isViewOnce && !current.isFromMe) onMarkViewOnceSeen?.invoke(current)
+    }
     val mediaFile = remember(current.id, current.localMediaPath) {
         current.localMediaPath?.takeIf { it.isNotBlank() }?.let { path ->
             File(path).takeIf { it.exists() && it.length() > 0L }
@@ -453,6 +473,12 @@ fun FullScreenMediaViewer(
         // No window fade/scale and no dimming from the system: the photo's own zoom is the only
         // motion. Both used to play on top of it, which looked like a blink.
         val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        DisposableEffect(dialogWindow, current.isViewOnce) {
+            if (current.isViewOnce) dialogWindow?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            onDispose {
+                if (current.isViewOnce) dialogWindow?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
         remember(dialogWindow) {
             dialogWindow?.let { window ->
                 window.setWindowAnimations(0)
@@ -647,50 +673,7 @@ fun FullScreenMediaViewer(
                             }
                         }
                     }
-                    if (current.isViewOnce && !current.isFromMe && onMarkViewOnceSeen != null) {
-                        val isMarkedSeen = current.viewOnceState == "STRIPPED" || locallyMarkedSeenIds[current.id] == true
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (isMarkedSeen) Color(0xFF0E2C1F) else WuppFixedColors.PreviewButton.copy(alpha = 0.85f))
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isMarkedSeen) WuppFixedColors.Accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-                                    shape = CircleShape
-                                )
-                                .then(
-                                    if (!isMarkedSeen) {
-                                        Modifier.clickable {
-                                            locallyMarkedSeenIds[current.id] = true
-                                            onMarkViewOnceSeen(current)
-                                        }
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DoneAll,
-                                contentDescription = null,
-                                tint = if (isMarkedSeen) Color(0xFF4FB3E8) else WuppFixedColors.Accent,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (isMarkedSeen) R.string.view_once_marked_as_seen else R.string.view_once_mark_as_seen
-                                ),
-                                color = Color.White,
-                                fontSize = WuppTextSize.Caption,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                    if (mediaFile != null) {
+                    if (mediaFile != null && !current.isViewOnce) {
                         LightboxDarkOrb(
                             onClick = { onSaveToGallery(current) },
                             backdropState = buttonBackdrop
@@ -734,7 +717,7 @@ fun FullScreenMediaViewer(
                             shape = RoundedCornerShape(WuppRadius.XLarge),
                             containerColor = WuppFixedColors.Control
                         ) {
-                            if (mediaFile != null) {
+                            if (mediaFile != null && !current.isViewOnce) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.ui_full_screen_media_viewer_save_to_gallery), color = Color.White) },
                                     onClick = {

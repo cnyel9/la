@@ -160,51 +160,6 @@ internal fun ChatSettingsPopups(
     runWithOutboundGuard: (() -> Unit) -> Unit
 ) {
     val colors = LocalWaColors.current
-    // Per-Chat Quick Controls & Privacy Sheet
-    if (ui.showGhostOverrideSheet) {
-        val chatSavedCount = remember(deletedHistory, editedHistory, chatJid) {
-            (deletedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id } +
-                editedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id }).toSet().size
-        }
-        PerChatQuickControlsSheet(
-            chat = chat,
-            chatJid = chatJid,
-            effectivePrivacy = effectivePrivacy,
-            stealthConfig = stealthConfig,
-            savedHistoryCount = chatSavedCount,
-            onSavePrivacyOverride = { sendRead, sendPlayed, sendTyping ->
-                viewModel.saveChatPrivacyOverride(chatJid, sendRead, sendPlayed, sendTyping)
-            },
-            onClearPrivacyOverride = { viewModel.clearChatPrivacyOverride(chatJid) },
-            onSetGalleryVisibility = { overrideVisible ->
-                viewModel.setChatMediaVisibility(chatJid, overrideVisible)
-            },
-            onTogglePin = { chat?.let { viewModel.togglePinChat(it) } },
-            onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
-            onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
-            onToggleLock = {
-                chat?.let {
-                    // Locking the chat you're in keeps it open until Wupp goes to the background (#649).
-                    if (!it.isLocked) {
-                        com.wa.la.domain.security.AppLockManager.markChatUnlocked(chatJid)
-                        com.wa.la.domain.security.AppLockManager.markChatUnlocked(it.jid)
-                    }
-                    viewModel.setChatLock(it.jid, !it.isLocked)
-                }
-            },
-            onOpenWallpaper = { ui.showWallpaperDialog = true },
-            onOpenChatHistory = { ui.showChatHistorySheet = true },
-            onSetHideChatNames = { enabled -> viewModel.setChatHideNames(chatJid, enabled) },
-            onSetHideChatDps = { enabled -> viewModel.setChatHideDps(chatJid, enabled) },
-            onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(chatJid, mode) },
-            onSetHideChatNamesAndDps = { enabled -> viewModel.setChatHideNamesAndDps(chatJid, enabled) },
-            onSetKeepHistory = { keep -> viewModel.setChatKeepsHistory(chatJid, keep) },
-            contactsByJid = people.contactsByJid,
-            lidToPn = people.lidToPnMap,
-            onDismiss = { ui.showGhostOverrideSheet = false }
-        )
-    }
-
     if (ui.showStickerStudioDialog) {
         StickerStudioDialog(
             canSendNow = canSendOutbound,
@@ -292,36 +247,6 @@ internal fun ChatSettingsPopups(
         )
     }
 
-    if (ui.showChatHistorySheet) {
-        LaunchedEffect(deletedHistory, editedHistory) {
-            val histJids = (deletedHistory + editedHistory)
-                .asSequence()
-                .filter { it.chatJid == chatJid && !it.isFromMe }
-                .map { it.senderJid }
-                .filter { it.contains("@") }
-                .distinct()
-                .toList()
-            if (histJids.isNotEmpty()) viewModel.resolveParticipantsLocally(histJids)
-        }
-        MessageHistorySheet(
-            deletedMessages = deletedHistory,
-            editedMessages = editedHistory,
-            allEdits = allEditsHistory,
-            chats = allChats,
-            initialChatJid = chatJid,
-            onJumpToChat = { targetJid ->
-                if (targetJid != chatJid) onOpenContactInfo(targetJid)
-            },
-            onDeleteEntry = { viewModel.deleteMessageHistoryItem(it) },
-            onClearAll = { scoped -> viewModel.clearAllMessageHistory(scoped) },
-            onDismiss = { ui.showChatHistorySheet = false },
-            participantMeta = people.participantMeta,
-            contacts = allContacts,
-            ownJid = bridgeStatus.ownJid,
-            ownLid = bridgeStatus.ownLid
-        )
-    }
-
     if (ui.showWallpaperDialog) {
         val chatTitle = chat?.name?.takeIf { it.isNotBlank() } ?: chatJid.substringBefore("@")
         WallpaperPickerDialog(
@@ -389,7 +314,7 @@ internal fun ChatSchedulePopups(
                 val msg = typed.withMentions(
                     wireText = wireText,
                     pickedMentionsCsv = pickedCsv,
-                    everyoneFromComposer = fromDraft && ui.ghostMentionEveryone
+                    everyoneFromComposer = false
                 )
                 if (ui.editingScheduledMessage != null) {
                     viewModel.updateScheduledMessage(msg)
@@ -426,7 +351,7 @@ internal fun ChatSchedulePopups(
                         ).withMentions(
                             wireText = wireText,
                             pickedMentionsCsv = pickedCsv,
-                            everyoneFromComposer = ui.ghostMentionEveryone
+                            everyoneFromComposer = false
                         )
                     )
                     pendingMentions.clear()

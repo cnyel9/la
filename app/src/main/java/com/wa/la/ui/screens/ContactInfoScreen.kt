@@ -580,14 +580,6 @@ fun ContactInfoScreen(
                                     showWallpaperDialog = true
                                 }
                             )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Security, null) },
-                                text = { Text(stringResource(R.string.ui_contact_info_privacy_overrides)) },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    showGhostPrivacySheet = true
-                                }
-                            )
                             val pinMenuChat = chat
                             if (pinMenuChat != null && !pinMenuChat.isLocked && !pinMenuChat.jid.endsWith("@newsletter") &&
                                 com.wa.la.core.shortcuts.AppShortcutManager.isPinShortcutSupported(context)
@@ -1080,14 +1072,6 @@ fun ContactInfoScreen(
                             )
                         }
 
-                        item(key = "dm_overview_stealth") {
-                            SettingsCard(
-                                title = appString(R.string.contact_info_stealth_amp_ghost_privacy),
-                                subtitle = appString(R.string.contact_info_privacy_summary, if (effectivePrivacy.sendReadReceipts) appString(R.string.contact_info_on) else appString(R.string.contact_info_off_ghost), if (effectivePrivacy.sendPlayedReceipts) appString(R.string.contact_info_on) else appString(R.string.applock_mode_off), if (effectivePrivacy.sendChatPresence) appString(R.string.contact_info_on) else appString(R.string.applock_mode_off)),
-                                icon = Icons.Rounded.Shield,
-                                colors = colors,
-                                onClick = { showGhostPrivacySheet = true }
-                            )
                         }
                     }
                 }
@@ -1660,17 +1644,6 @@ fun ContactInfoScreen(
                         )
                     }
 
-                    // Privacy overrides
-                    item(key = "settings_ghost_privacy") {
-                        SettingsCard(
-                            title = appString(R.string.contact_info_ghost_privacy_overrides),
-                            subtitle = appString(R.string.contact_info_blue_ticks_audio_played_receipts_amp),
-                            icon = Icons.Rounded.VisibilityOff,
-                            colors = colors,
-                            onClick = { showGhostPrivacySheet = true }
-                        )
-                    }
-
                     // Pin chat shortcut to Home screen
                     val pinCardChat = chat
                     if (pinCardChat != null && !pinCardChat.isLocked && !pinCardChat.jid.endsWith("@newsletter") &&
@@ -2153,68 +2126,6 @@ fun ContactInfoScreen(
         }
     }
 
-    // Per-Chat Quick Controls & Privacy Overrides Sheet
-    if (showGhostPrivacySheet) {
-        val chatSavedCount = remember(deletedHistory, editedHistory, chatJid) {
-            (deletedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id } +
-                editedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id }).toSet().size
-        }
-        PerChatQuickControlsSheet(
-            chat = chat,
-            chatJid = chatJid,
-            effectivePrivacy = effectivePrivacy,
-            stealthConfig = stealthConfig,
-            savedHistoryCount = chatSavedCount,
-            onSavePrivacyOverride = { r, p, t -> viewModel.saveChatPrivacyOverride(chatJid, r, p, t) },
-            onClearPrivacyOverride = { viewModel.clearChatPrivacyOverride(chatJid) },
-            onSetGalleryVisibility = { viewModel.setChatMediaVisibility(chatJid, it) },
-            onTogglePin = { chat?.let { viewModel.togglePinChat(it) } },
-            onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
-            onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
-            onToggleLock = {
-                chat?.let {
-                    if (!it.isLocked) keepOpenAfterLocking(chatJid, it.jid)
-                    viewModel.setChatLock(it.jid, !it.isLocked)
-                }
-            },
-            onOpenWallpaper = { showWallpaperDialog = true },
-            onOpenChatHistory = { showChatHistorySheet = true },
-            onSetHideChatNames = { enabled -> viewModel.setChatHideNames(chatJid, enabled) },
-            onSetHideChatDps = { enabled -> viewModel.setChatHideDps(chatJid, enabled) },
-            onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(chatJid, mode) },
-            onSetHideChatNamesAndDps = { enabled -> viewModel.setChatHideNamesAndDps(chatJid, enabled) },
-            onSetKeepHistory = { keep -> viewModel.setChatKeepsHistory(chatJid, keep) },
-            onDismiss = { showGhostPrivacySheet = false }
-        )
-    }
-
-    if (showChatHistorySheet) {
-        LaunchedEffect(deletedHistory, editedHistory) {
-            val histJids = (deletedHistory + editedHistory)
-                .asSequence()
-                .filter { it.chatJid == chatJid && !it.isFromMe }
-                .map { it.senderJid }
-                .filter { it.contains("@") }
-                .distinct()
-                .toList()
-            if (histJids.isNotEmpty()) viewModel.resolveParticipantsLocally(histJids)
-        }
-        MessageHistorySheet(
-            deletedMessages = deletedHistory,
-            editedMessages = editedHistory,
-            allEdits = allEditsHistory,
-            chats = allChats,
-            initialChatJid = chatJid,
-            onJumpToChat = { targetJid -> onOpenChat(targetJid) },
-            onDeleteEntry = { viewModel.deleteMessageHistoryItem(it) },
-            onClearAll = { scoped -> viewModel.clearAllMessageHistory(scoped) },
-            onDismiss = { showChatHistorySheet = false },
-            participantMeta = participantMeta,
-            contacts = allContacts,
-            ownJid = bridgeStatus.ownJid,
-            ownLid = bridgeStatus.ownLid
-        )
-    }
 }
 
 @Composable

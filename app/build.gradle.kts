@@ -96,13 +96,12 @@ android {
     }
 
     buildTypes {
-        // View Once mode (native Android companion linking) is experimental: WhatsApp rejects it
-        // with error 516 on some accounts. Only debug/test builds offer it; release builds don't.
+        // La exposes View Once in release via native Android companion linking.
         debug {
             buildConfigField("boolean", "ANDROID_COMPANION_MODE", "true")
         }
         release {
-            buildConfigField("boolean", "ANDROID_COMPANION_MODE", "false")
+            buildConfigField("boolean", "ANDROID_COMPANION_MODE", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

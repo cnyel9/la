@@ -121,6 +121,19 @@ pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSetGhost
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeSendOwnPresence<'a>(
+    _env: JNIEnv<'a>,
+    _cls: JClass<'a>,
+    unavailable: jboolean,
+) {
+    let Some(rt) = BridgeRuntime::get() else { return };
+    if let Some(client) = rt.client_arc() {
+        rt.rt
+            .block_on(crate::client::send_own_presence(&rt, &client, unavailable != JNI_FALSE));
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_wa_bridge_whatsbridge_Whatsbridge_nativeConnectClient<'a>(
     mut env: JNIEnv<'a>,
     _cls: JClass<'a>,

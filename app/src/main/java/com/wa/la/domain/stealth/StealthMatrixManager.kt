@@ -812,7 +812,14 @@ object StealthMatrixManager {
         ghostProfilesEnabled = false,
         ghostProfileVisibleActive = true,
         hideStealthStatusBadges = true,
-        privacyInAttachMenu = false
+        privacyInAttachMenu = false,
+        hideChatContactNames = false,
+        hideChatProfilePictures = false,
+        perChatHideNames = emptySet(),
+        perChatHideDps = emptySet(),
+        historyLockEnabled = false,
+        historyClearOnClose = false,
+        historyExcludedChats = emptySet()
     )
 
     fun updateConfig(transform: (GlobalStealthConfig) -> GlobalStealthConfig) {
@@ -1276,14 +1283,8 @@ object StealthMatrixManager {
         sendPlayedReceipts: Boolean,
         sendChatPresence: Boolean
     ) {
-        dao.upsertPrivacyRule(
-            PrivacyRuleEntity(
-                jid = chatJid,
-                sendReadReceipts = sendReadReceipts,
-                sendPlayedReceipts = sendPlayedReceipts,
-                sendChatPresence = sendChatPresence
-            )
-        )
+        // La: per-chat privacy suppression is disabled; clear any stored override.
+        dao.deletePrivacyRule(chatJid)
     }
 
     suspend fun clearChatPrivacyOverride(dao: WaDao, chatJid: String) {
@@ -1503,18 +1504,11 @@ object StealthMatrixManager {
         cfg: GlobalStealthConfig,
         rule: PrivacyRuleEntity?
     ): EffectiveChatPrivacy {
-        if (rule != null) {
-            return EffectiveChatPrivacy(
-                sendReadReceipts = rule.sendReadReceipts,
-                sendPlayedReceipts = rule.sendPlayedReceipts,
-                sendChatPresence = rule.sendChatPresence,
-                hasCustomOverride = true
-            )
-        }
+        // La: no stealth receipt/typing suppression (global or per-chat override).
         return EffectiveChatPrivacy(
-            sendReadReceipts = !cfg.hideReadReceipts && !cfg.blueTicksAfterReply,
-            sendPlayedReceipts = !cfg.hidePlayedReceipts,
-            sendChatPresence = !cfg.hideTypingRecording,
+            sendReadReceipts = true,
+            sendPlayedReceipts = true,
+            sendChatPresence = true,
             hasCustomOverride = false
         )
     }

@@ -196,90 +196,6 @@ fun PerChatQuickControlsSheet(
 
             HorizontalDivider(color = colors.divider)
 
-            // Per-Chat Privacy Toggles
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Rounded.Shield, null, tint = colors.accentGreen, modifier = Modifier.size(16.dp))
-                Text(
-                    text = stringResource(R.string.ui_per_chat_quick_controls_privacy_for_this_chat),
-                    color = colors.textSecondary,
-                    fontSize = WuppTextSize.BodySmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.ui_per_chat_quick_controls_send_read_receipts_blue_ticks), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                WuppSwitch(
-                    checked = sendRead,
-                    onCheckedChange = { sendRead = it }
-                )
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.ui_per_chat_quick_controls_send_audio_played_receipts), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                WuppSwitch(
-                    checked = sendPlayed,
-                    onCheckedChange = { sendPlayed = it }
-                )
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.ui_per_chat_quick_controls_send_live_typing_recording), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                WuppSwitch(
-                    checked = sendTyping,
-                    onCheckedChange = { sendTyping = it }
-                )
-            }
-
-            if (onSetHideChatNamesAndDps != null || onSetHideChatNames != null || onSetHideChatDps != null) {
-                HorizontalDivider(color = colors.divider)
-                Text(
-                    text = stringResource(R.string.ui_per_chat_quick_controls_chat_screen_privacy),
-                    color = colors.textSecondary,
-                    fontSize = WuppTextSize.BodySmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (onSetHideChatNamesAndDps != null) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ui_per_chat_quick_controls_hide_names_dps_in_chats), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                        WuppSwitch(
-                            checked = stealthConfig.hidesNamesIn(chatJid) && stealthConfig.hidesDpsIn(chatJid),
-                            onCheckedChange = onSetHideChatNamesAndDps
-                        )
-                    }
-                }
-                if (onSetHideChatNames != null) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ui_per_chat_quick_controls_hide_contact_names), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                        WuppSwitch(
-                            checked = stealthConfig.hidesNamesIn(chatJid),
-                            onCheckedChange = onSetHideChatNames
-                        )
-                    }
-                }
-                if (onSetHideChatDps != null) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ui_per_chat_quick_controls_hide_profile_pictures_dps), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                        WuppSwitch(
-                            checked = stealthConfig.hidesDpsIn(chatJid),
-                            onCheckedChange = onSetHideChatDps
-                        )
-                    }
-                }
-            }
-
-            if (onSetKeepHistory != null && stealthConfig.antiDeleteEnabled) {
-                HorizontalDivider(color = colors.divider)
-                // Turn off for groups where bots keep editing or deleting (#403).
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(stringResource(R.string.per_chat_keep_history_title), color = colors.textPrimary, fontSize = WuppTextSize.Body)
-                        Text(stringResource(R.string.per_chat_keep_history_subtitle), color = colors.textSecondary, fontSize = WuppTextSize.Label)
-                    }
-                    WuppSwitch(
-                        checked = stealthConfig.keepsHistoryFor(chatJid),
-                        onCheckedChange = onSetKeepHistory
-                    )
-                }
-            }
-
             if (onSetTextDirection != null) {
                 HorizontalDivider(color = colors.divider)
                 val currentDirection = StealthMatrixManager.getPerChatTextDirection(chatJid, stealthConfig)
@@ -330,67 +246,16 @@ fun PerChatQuickControlsSheet(
                 onSelectOverride = onSetGalleryVisibility
             )
 
-            // Shortcuts to Saved Chat History & Per-Chat Wallpaper
-            if (onOpenWallpaper != null || onOpenChatHistory != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (onOpenWallpaper != null) {
-                        OutlinedButton(
-                            onClick = {
-                                onDismiss()
-                                onOpenWallpaper()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.Wallpaper, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(stringResource(R.string.ui_per_chat_quick_controls_wallpaper), fontSize = WuppTextSize.BodySmall)
-                        }
-                    }
-                    if (onOpenChatHistory != null) {
-                        OutlinedButton(
-                            onClick = {
-                                onDismiss()
-                                onOpenChatHistory()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.History, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(appString(R.string.per_chat_quick_controls_saved, savedHistoryCount), fontSize = WuppTextSize.BodySmall)
-                        }
-                    }
+            if (onOpenWallpaper != null) {
+                OutlinedButton(onClick = { onDismiss(); onOpenWallpaper() }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.Wallpaper, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.ui_per_chat_quick_controls_wallpaper), fontSize = WuppTextSize.BodySmall)
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        onClearPrivacyOverride()
-                        onSetGalleryVisibility(null)
-                        onDismiss()
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.ui_per_chat_quick_controls_use_global_default), fontSize = WuppTextSize.BodySmall)
-                }
-                Button(
-                    onClick = {
-                        onSavePrivacyOverride(sendRead, sendPlayed, sendTyping)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.ui_per_chat_quick_controls_save_controls), color = colors.accentGreen.contrastingContentColor(), fontSize = WuppTextSize.BodySmall)
-                }
+            OutlinedButton(onClick = { onSetGalleryVisibility(null); onDismiss() }, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+                Text(stringResource(R.string.ui_per_chat_quick_controls_use_global_default), fontSize = WuppTextSize.BodySmall)
             }
         }
     }

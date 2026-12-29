@@ -10,6 +10,7 @@ import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicInteger
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -43,8 +44,8 @@ data class AppLockConfig(
     /** Show who wrote and what they said in notifications even while Wupp is locked. */
     val showNotificationContentWhileLocked: Boolean = false,
     val hideLockedChatsBehindLock: Boolean = false,
-    /** La: screenshots inside the app are never allowed, so this stays false. */
-    val allowScreenshots: Boolean = false,
+    /** Screenshots are allowed in La everywhere except sensitive surfaces (View Once). */
+    val allowScreenshots: Boolean = true,
     val hasCustomPin: Boolean = false,
     val hasSecretCode: Boolean = false
 )
@@ -130,7 +131,7 @@ object AppLockManager {
                 hideInRecents = prefs.getBoolean(KEY_HIDE_RECENTS, true),
                 showNotificationContentWhileLocked = prefs.getBoolean(KEY_NOTIF_CONTENT_WHILE_LOCKED, false),
                 hideLockedChatsBehindLock = prefs.getBoolean(KEY_HIDE_LOCKED_CHATS, false) || hasSecretCode,
-                allowScreenshots = false,
+                allowScreenshots = true,
                 hasCustomPin = hasPin,
                 hasSecretCode = hasSecretCode
             )
@@ -343,9 +344,20 @@ object AppLockManager {
     }
 
     fun setAllowScreenshots(allow: Boolean) {
-        // La: screenshots stay blocked, whatever a restored backup says.
-        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, false).apply()
-        _config.value = _config.value.copy(allowScreenshots = false)
+        // La: screenshots stay allowed outside sensitive surfaces (View Once).
+        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, true).apply()
+        _config.value = _config.value.copy(allowScreenshots = true)
+    }
+
+    private val viewOnceSecureCount = AtomicInteger(0)
+
+    /** While a View Once item is on screen, FLAG_SECURE is forced on regardless of app-lock prefs. */
+    fun setViewOnceSecureOverride(activity: Activity?, active: Boolean, cfg: AppLockConfig = _config.value) {
+        if (active) viewOnceSecureCount.incrementAndGet()
+        else viewOnceSecureCount.updateAndGet { (it - 1).coerceAtLeast(0) }
+        if (activity != null) {
+            applyWindowSecureFlag(activity, cfg)
+        }
     }
 
     internal fun resolveWindowPrivacyPolicy(
@@ -353,9 +365,10 @@ object AppLockManager {
         sdkInt: Int = Build.VERSION.SDK_INT
     ): WindowPrivacyPolicy {
         val hideRecents = isLockActive(cfg) && cfg.hideInRecents
-        val useFlagSecure = !cfg.allowScreenshots
+        val viewOnceActive = viewOnceSecureCount.get() > 0
+        val useFlagSecure = !cfg.allowScreenshots || viewOnceActive
         val allowRecentsScreenshot = if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
-            !hideRecents && cfg.allowScreenshots
+            !hideRecents && cfg.allowScreenshots && !viewOnceActive
         } else {
             !useFlagSecure
         }

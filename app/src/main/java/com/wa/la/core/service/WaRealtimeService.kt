@@ -674,7 +674,6 @@ class WaRealtimeService : Service() {
     }
 
     private suspend fun purgeExpiredEphemeralIfNeeded() {
-        if (StealthMatrixManager.config.value.disappearingImmunity) return
         val nowMs = System.currentTimeMillis()
         val cachedExpiry = nextEphemeralExpiryMs
         if (cachedExpiry != null && nowMs < cachedExpiry) {
@@ -756,6 +755,17 @@ class WaRealtimeService : Service() {
                 dao.deleteShowcaseChats()
                 dao.deleteShowcaseMessages()
                 dao.deleteShowcaseStatuses()
+                val privateMediaRoot = EagerMediaVault.mediaDir(applicationContext).canonicalFile
+                val staleViewOnceIds = dao.getViewOnceMediaRefs()
+                    .filter { it.localMediaPath.isNotBlank() }
+                    .onEach { ref ->
+                        runCatching {
+                            val file = File(ref.localMediaPath).canonicalFile
+                            if (file.toPath().startsWith(privateMediaRoot.toPath())) file.delete()
+                        }
+                    }
+                    .map { it.id }
+                if (staleViewOnceIds.isNotEmpty()) dao.clearLocalMediaPaths(staleViewOnceIds)
                 // Issue #65: Auto-purge expired statuses and remove stale cached files. Kept as
                 // long as "Keep statuses for" says (#574), 24 hours by default.
                 val statusCutoff = System.currentTimeMillis() - StealthMatrixManager.statusKeepWindowMs()
@@ -1497,7 +1507,7 @@ class WaRealtimeService : Service() {
             val dataRoot = activeBridgeDataDir(applicationContext)
             val androidMode = refreshAndroidCompanionConfigIfEnabled(dataRoot)
             Whatsbridge.initClient(dataRoot.absolutePath, callback)
-            Whatsbridge.setGhostPresence(effectiveGhostPresence(StealthMatrixManager.config.value.ghostPresence, AppVisibilityTracker.isAnyScreenVisible))
+            runCatching { Whatsbridge.sendOwnPresence(!AppVisibilityTracker.isAnyScreenVisible) }
             syncAutoDownloadPolicy(applicationContext)
             val loggedIn = runCatching { Whatsbridge.isLoggedIn() }.getOrDefault(false)
             val own = if (loggedIn) runCatching { Whatsbridge.getOwnJID() }.getOrDefault("") else ""
@@ -1884,7 +1894,7 @@ class WaRealtimeService : Service() {
                     clearPresenceSubscriptions()
                     SyncWatchdogJobService.schedulePeriodic(applicationContext)
                     runCatching {
-                        Whatsbridge.setGhostPresence(effectiveGhostPresence(StealthMatrixManager.config.value.ghostPresence, AppVisibilityTracker.isAnyScreenVisible))
+                        runCatching { Whatsbridge.sendOwnPresence(!AppVisibilityTracker.isAnyScreenVisible) }
                     }
                     postConnectSyncJob?.cancel()
                     postConnectSyncJob = serviceScope.launch {
@@ -2943,7 +2953,7 @@ class WaRealtimeService : Service() {
             msg.mimeType.startsWith("video/", ignoreCase = true) ||
             msg.mimeType.startsWith("audio/", ignoreCase = true) ||
             msg.mimeType.startsWith("application/", ignoreCase = true)
-        if (shouldAutoDownloadIncomingMessage(
+            if (!msg.isViewOnce && shouldAutoDownloadIncomingMessage(
                 insertedNew = insertedNew,
                 isSync = isSync,
                 isMedia = isMedia,
@@ -2951,21 +2961,9 @@ class WaRealtimeService : Service() {
                 localMediaPathBlank = msg.localMediaPath.isNullOrBlank()
             ) && !isViewOnceBlockedDownload(msg, userInitiated = false)
         ) {
-            if (msg.isViewOnce ||
-                StealthMatrixManager.isAutoDownloadAllowed(applicationContext, msg.msgType, msg.mimeType, chatJid = msg.chatJid)
-            ) {
+            if (StealthMatrixManager.isAutoDownloadAllowed(applicationContext, msg.msgType, msg.mimeType, chatJid = msg.chatJid)) {
                 requestMediaDownload(applicationContext, msg, userInitiated = false)
             }
-        } else if (msg.isViewOnce && !msg.isFromMe && !msg.localMediaPath.isNullOrBlank()) {
-            exportIncomingMediaToGalleryIfEligible(
-                context = applicationContext,
-                msg = msg,
-                localPath = msg.localMediaPath,
-                mediaType = msg.msgType,
-                mimeType = msg.mimeType,
-                isHistorical = isSync,
-                isFromMe = msg.isFromMe
-            )
         }
         if (insertedNew && !isSync && !msg.isFromMe && !isActiveChat && !msg.chatJid.endsWith("@newsletter")) {
             if (!suppressHiddenAlerts && !alreadyReadElsewhere) {
@@ -3244,12 +3242,8 @@ class WaRealtimeService : Service() {
             }
             return
         }
-        if (StealthMatrixManager.config.value.keepsHistoryFor(existing.chatJid)) {
-            dao.markMessageRevoked(targetId, revokedAt)
-        } else {
-            UnreadMentionManager.removeMention(existing.chatJid, targetId)
-            deleteMessagePermanentlyInternal(applicationContext, dao, targetId)
-        }
+        UnreadMentionManager.removeMention(existing.chatJid, targetId)
+        deleteMessagePermanentlyInternal(applicationContext, dao, targetId)
     }
 
     /** Meta AI's answer while it is typed: saved in batches, without an "Edited" mark. */
@@ -3293,7 +3287,7 @@ class WaRealtimeService : Service() {
             val chatJid = target.chatJid
             dao.applyMessageEdit(
                 targetId, newBody, editedAt,
-                keepHistory = chatJid.isBlank() || StealthMatrixManager.config.value.keepsHistoryFor(chatJid)
+                keepHistory = false
             )
         }
     }
@@ -5068,10 +5062,7 @@ class WaRealtimeService : Service() {
          * If a View Once migration QR is currently staged on top of a logged-in Web account,
          * tapping cancel restores the original account without logging it out.
          */
-        /**
-         * View Once mode (native Android companion linking) is offered only in test builds.
-         * Release builds can still leave it, so anyone already using it isn't stuck.
-         */
+        /** View Once mode (native Android companion linking) is available in La release builds. */
         val isAndroidCompanionModeAvailable: Boolean
             get() = BuildConfig.ANDROID_COMPANION_MODE
 
@@ -6499,9 +6490,12 @@ class WaRealtimeService : Service() {
         }
 
         fun setOfflineMode(context: Context, enabled: Boolean) {
+            // La: Offline Mode is removed; keep sync online like the official app.
+            val offlineBlocked = enabled
+            if (offlineBlocked) return
             val appCtx = context.applicationContext
             StealthMatrixManager.init(appCtx)
-            StealthMatrixManager.updateConfig { it.copy(offlineMode = enabled) }
+            StealthMatrixManager.updateConfig { it.copy(offlineMode = false) }
             CallStateManager.onConfigChanged(StealthMatrixManager.config.value)
             val svc = instance
             val loggedIn = _bridgeStatus.value.isLoggedIn || runCatching { Whatsbridge.isLoggedIn() }.getOrDefault(false)
@@ -6789,9 +6783,9 @@ class WaRealtimeService : Service() {
          * View-once media can always be downloaded locally when keys exist without sending an
          * automatic played/read receipt; the user decides when to mark it as seen.
          */
-        /** La never saves View Once media. It is opened in the official app, like standard mode. */
+        /** View Once media may be fetched into private temporary storage in companion mode. */
         internal fun isViewOnceDownloadAllowed(isAndroidCompanion: Boolean): Boolean =
-            false
+            isAndroidCompanion
 
         internal fun isViewOnceBlockedDownload(
             msg: ChatMessage,
@@ -6824,7 +6818,7 @@ class WaRealtimeService : Service() {
             isHistorical: Boolean,
             isFromMe: Boolean
         ) {
-            if (isFromMe || msg.chatJid.endsWith("@newsletter")) return
+            if (isFromMe || msg.isViewOnce || msg.chatJid.endsWith("@newsletter")) return
             // Statuses are kept in Wupp's own Media Vault, never copied to the phone gallery (#403).
             if (msg.chatJid == "status@broadcast" || msg.chatJid.endsWith("@broadcast")) return
             // Stickers are image/webp but never belong in the phone gallery (#245, #368, #403).
@@ -6840,10 +6834,8 @@ class WaRealtimeService : Service() {
                 mimeType.startsWith("video/", ignoreCase = true)
             if (!isImageOrVideo) return
 
-            if (!msg.isViewOnce) {
-                if (isHistorical) return
-                if (!StealthMatrixManager.shouldShowChatMediaInGallery(msg.chatJid, msg.senderJid)) return
-            }
+            if (isHistorical) return
+            if (!StealthMatrixManager.shouldShowChatMediaInGallery(msg.chatJid, msg.senderJid)) return
 
             val vaultFile = File(localPath)
             if (!vaultFile.exists() || vaultFile.length() <= 0L) return
@@ -6855,8 +6847,7 @@ class WaRealtimeService : Service() {
                 if (msg.msgType == "VIDEO" || mediaType == "VIDEO") "video/mp4" else "image/jpeg"
             }
             val ext = if (resolvedMime.startsWith("video/", ignoreCase = true)) "mp4" else "jpg"
-            val prefix = if (msg.isViewOnce) "WA_ViewOnce" else "La"
-            val displayName = "${prefix}_${msg.id.take(12)}.$ext"
+            val displayName = "La_${msg.id.take(12)}.$ext"
             EagerMediaVault.exportToGallery(context.applicationContext, vaultFile, displayName, resolvedMime)
                 .onSuccess {
                     galleryPrefs.edit().putBoolean(exportKey, true).apply()
@@ -7130,8 +7121,8 @@ class WaRealtimeService : Service() {
         }
 
         suspend fun setGhostPresence(enabled: Boolean) = withContext(Dispatchers.IO) {
-            StealthMatrixManager.updateConfig { it.copy(ghostPresence = enabled) }
-            runCatching { Whatsbridge.setGhostPresence(effectiveGhostPresence(enabled, AppVisibilityTracker.isAnyScreenVisible)) }
+            StealthMatrixManager.updateConfig { it.copy(ghostPresence = false) }
+            runCatching { Whatsbridge.sendOwnPresence(!AppVisibilityTracker.isAnyScreenVisible) }
         }
 
         private var presenceVisibilityJob: kotlinx.coroutines.Job? = null
@@ -7147,8 +7138,7 @@ class WaRealtimeService : Service() {
             presenceVisibilityJob = companionScope.launch {
                 if (!visible) kotlinx.coroutines.delay(APP_AWAY_PRESENCE_DELAY_MS)
                 if (!runCatching { Whatsbridge.isLoggedIn() }.getOrDefault(false)) return@launch
-                val ghost = effectiveGhostPresence(StealthMatrixManager.config.value.ghostPresence, visible)
-                runCatching { Whatsbridge.setGhostPresence(ghost) }
+                runCatching { Whatsbridge.sendOwnPresence(!visible) }
             }
         }
 
@@ -7192,7 +7182,6 @@ class WaRealtimeService : Service() {
                     error("ERROR_463_GUARD: First message to unsaved contact blocked to protect companion Error 463 ban. Confirm cold-start send first.")
                 }
 
-                val privacy = StealthMatrixManager.getEffectivePrivacy(dao, effectiveChatJid)
                 val mentionSet = linkedSetOf<String>()
                 explicitMentionsCsv.split(',').forEach { m ->
                     val cleanM = m.trim()
@@ -7212,28 +7201,6 @@ class WaRealtimeService : Service() {
                     canMentionAll(saved.size, selfAdmin)
                 }.getOrDefault(true)
                 if (realMentionAll) mentionSet.add(effectiveChatJid)
-                // Wupp's silent @everyone lists each member instead; not needed on top of @all.
-                val mentionEveryone = ghostMentionEveryone && isGroupChat && !realMentionAll
-                if (mentionEveryone) {
-                    runCatching {
-                        // Part A4.1: the bubble never waits on WhatsApp. Members come from Room
-                        // (Part A3.11), or from who has written here when none are saved yet; the
-                        // saved list is refreshed after the message is queued.
-                        val saved = dao.getGroupMembersOnce(effectiveChatJid).map { it.displayJid() }
-                        val members = saved.ifEmpty { dao.getDistinctSenders(effectiveChatJid) }
-                        for (member in members) {
-                            val participant = member.trim()
-                            val participantUser = participant.substringBefore("@").substringBefore(":")
-                            if (participant.isNotBlank() &&
-                                !participant.endsWith("@g.us", ignoreCase = true) &&
-                                (ownUser.isBlank() || participantUser != ownUser) &&
-                                (ownLidUser.isBlank() || participantUser != ownLidUser)
-                            ) {
-                                mentionSet.add(participant)
-                            }
-                        }
-                    }
-                }
                 val mentionsCsv = mentionSet.joinToString(",")
 
                 val ownJid = _bridgeStatus.value.ownJid.ifBlank { "me@s.whatsapp.net" }
@@ -7266,16 +7233,12 @@ class WaRealtimeService : Service() {
                         quotedSender = quoted?.senderJid.orEmpty(),
                         quotedBody = quoted?.body.orEmpty(),
                         mentionsCsv = mentionsCsv,
-                        ghostTyping = !privacy.sendChatPresence,
+                        ghostTyping = false,
                         linkPreviewJson = linkPreview?.toBridgeJson().orEmpty(),
                         forwardingScore = forwardingScore,
                         fanOut = fanOut
                     )
                 )
-                if (mentionEveryone) {
-                    val appCtx = context.applicationContext
-                    companionScope.launch { GroupMemberSync.refreshIfNeeded(appCtx, effectiveChatJid) }
-                }
                 stored
             }
         }
@@ -7848,13 +7811,7 @@ class WaRealtimeService : Service() {
                 sourceFile
             }
 
-            // Like WhatsApp: someone else's message (or one already forwarded) goes out with the
-            // Forwarded label. "Hide Forwarded Flag" sends it as a new message instead.
-            val forwardingScore = if (StealthMatrixManager.config.value.hideForwardedFlag) {
-                Whatsbridge.NOT_FORWARDED
-            } else {
-                nextForwardingScore(msg)
-            }
+            val forwardingScore = nextForwardingScore(msg)
             return ForwardItem(msg, upper, preparedFile, forwardingScore)
         }
 
@@ -8401,11 +8358,7 @@ class WaRealtimeService : Service() {
                 if (runCatching { Whatsbridge.isLoggedIn() }.getOrDefault(false)) {
                     withChannelPostError { Whatsbridge.revokeMessage(chatJid, messageId) }
                 }
-                if (StealthMatrixManager.config.value.antiDeleteEnabled) {
-                    dao.markMessageRevoked(messageId, System.currentTimeMillis())
-                } else {
-                    deleteMessagePermanentlyInternal(appCtx, dao, messageId)
-                }
+                deleteMessagePermanentlyInternal(appCtx, dao, messageId)
                 Unit
             }
         }
@@ -8638,11 +8591,6 @@ class WaRealtimeService : Service() {
             isAudio: Boolean = false
         ) = withContext(Dispatchers.IO) {
             runCatching {
-                val cfg = StealthMatrixManager.config.value
-                if (cfg.offlineMode || cfg.ghostPresence) return@runCatching
-                val dao = WaUiDatabase.getInstance(context.applicationContext).waDao()
-                val privacy = StealthMatrixManager.getEffectivePrivacy(dao, chatJid)
-                if (!privacy.sendChatPresence) return@runCatching
                 if (!runCatching { Whatsbridge.isLoggedIn() }.getOrDefault(false)) return@runCatching
                 val state = if (isComposing) "composing" else "paused"
                 val media = if (isComposing && isAudio) "audio" else ""
@@ -8721,7 +8669,6 @@ class WaRealtimeService : Service() {
         }
 
         fun sweepExpiredEphemeralNow(context: Context) {
-            if (StealthMatrixManager.config.value.disappearingImmunity) return
             companionScope.launch {
                 val appCtx = context.applicationContext
                 val dao = WaUiDatabase.getInstance(appCtx).waDao()

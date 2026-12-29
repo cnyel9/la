@@ -1593,34 +1593,7 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                // #315: one tap flips between the saved Ghost and Visible profiles.
-                                if (stealth.ghostProfilesEnabled && bridgeStatus.isLoggedIn) {
-                                    val visibleLive = stealth.ghostProfileVisibleActive
-                                    val chipTint = if (visibleLive) colors.brightGreen else colors.textSecondary
-                                    Row(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(chipTint.copy(alpha = 0.14f))
-                                            .clickable { viewModel.switchGhostProfile() }
-                                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = WuppGlyphs.Ghost,
-                                            contentDescription = appString(R.string.ghost_profiles_title),
-                                            tint = chipTint,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = if (visibleLive) appString(R.string.ghost_profile_visible) else appString(R.string.ghost_profile_ghost),
-                                            color = chipTint,
-                                            fontSize = WuppTextSize.Caption,
-                                            fontWeight = FontWeight.SemiBold,
-                                            lineHeight = 12.sp
-                                        )
-                                    }
-                                }
+
                             }
                         }
                     }
@@ -7449,19 +7422,6 @@ private fun ToolsVaultTab(
         isSearching || selectedCategory == cat
 
     val updatesDotActive = updateState is UpdateUiState.UpdateAvailable || updateState is UpdateUiState.ReadyToInstall
-    // How many of the "what others see" and "what La keeps" switches are on, for the Stealth row.
-    val stealthOnCount = listOf(
-        stealth.ghostPresence,
-        stealth.hideReadReceipts,
-        stealth.blueTicksAfterReply,
-        stealth.hidePlayedReceipts,
-        stealth.hideTypingRecording,
-        stealth.hideForwardedFlag,
-        stealth.antiDeleteEnabled,
-        stealth.disappearingImmunity,
-        stealth.hideChatContactNames,
-        stealth.hideChatProfilePictures
-    ).count { it }
     val langSubtitle = when (stealth.appLanguage) {
         LocaleHelper.LANG_TR -> stringResource(R.string.language_turkish)
         LocaleHelper.LANG_EN -> stringResource(R.string.language_english)
@@ -7618,10 +7578,6 @@ private fun ToolsVaultTab(
             stringResource(R.string.settings_applock_row_title)
         )
         // La has no Stealth page, so none of its groups show up in search either.
-        val showStealthOffline = false
-        val showStealthOthers = false
-        val showStealthKeeps = false
-        val showStealthScreen = false
         val showChatsTheme = groupVisible(
             SettingsCategory.CHATS,
             "theme", "dark", "light", "follow", "oled", "black", "material you", "accent", "color", "bubble", "font", "icons", "ticks",
@@ -7729,9 +7685,6 @@ private fun ToolsVaultTab(
             stringResource(R.string.settings_group_gallery)
         )
         // La has no Saved items: no deleted-message history, media vault or Sticker Studio.
-        val showStorageSaved = false
-        // La has no Help page.
-        val showHelp = false
         val showUpdates = groupVisible(
             SettingsCategory.UPDATES,
             "update", "version", "pre-release", "beta", "popup", "pop-up",
@@ -7742,13 +7695,11 @@ private fun ToolsVaultTab(
             "language", "lang", stringResource(R.string.settings_language_title)
         )
         val hasAnyVisibleSection = showAccountMain || showAccountBackup || showPrivacyAccount || showPrivacyLock ||
-            showStealthOffline || showStealthOthers || showStealthKeeps || showStealthScreen ||
             showChatsTheme || showChatsAppIcon || showChatsDisplay || showChatsBar || showChatsTime || showChatsTranscripts ||
             showHomeList || showHomeStatus || showHomeContacts || showHomeMotion ||
             showNotifBackground || showNotifMessages || showNotifRead ||
             showCallsSetup || showCallsMode || showCallsIncoming || showCallsDuring ||
-            showStorageMain || showStorageAuto || showStorageGallery || showStorageSaved ||
-            showHelp || showUpdates || showLanguageResult
+            showStorageMain || showStorageAuto || showStorageGallery || showUpdates || showLanguageResult
 
         LazyColumn(
             state = listState,
@@ -7908,6 +7859,25 @@ private fun ToolsVaultTab(
                             position = ExpressiveSegmentPosition.MIDDLE,
                             onClick = { showCompanionScopeDialog = true }
                         )
+                        ExpressiveSegmentedSwitchRow(
+                            icon = WuppGlyphs.OnceRing,
+                            title = appString(R.string.home_view_once_media),
+                            subtitle = appString(R.string.home_view_once_companion_mode_subtitle),
+                            checked = bridgeStatus.isAndroidCompanion,
+                            position = ExpressiveSegmentPosition.MIDDLE,
+                            onCheckedChange = { wantEnabled ->
+                                if (wantEnabled != bridgeStatus.isAndroidCompanion) {
+                                    val key = com.wa.la.ui.components.ExperimentalFeatures.VIEW_ONCE_LINKING
+                                    if (wantEnabled && !com.wa.la.ui.components.ExperimentalFeatures.hasSeen(context, key)) {
+                                        pendingExperimental = Triple(key, appString(R.string.home_view_once_media)) {
+                                            pendingViewOnceModeToggle = true
+                                        }
+                                    } else {
+                                        pendingViewOnceModeToggle = wantEnabled
+                                    }
+                                }
+                            }
+                        )
                         // Re-checked each time the app comes back, e.g. from the Open by default page.
                         var linkHostCount by remember { mutableIntStateOf(com.wa.la.core.links.enabledLinkHostCount(context)) }
                         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
@@ -8001,231 +7971,10 @@ private fun ToolsVaultTab(
                 }
             }
 
-            if (showStealthOffline) {
-                item(key = "settings_stealth_offline") {
-                    StealthOfflineHero(
-                        checked = stealth.offlineMode,
-                        onCheckedChange = { viewModel.setOfflineMode(it) }
-                    )
-                }
-            }
 
-            if (showStealthOthers) {
-                item(key = "settings_stealth_others") {
-                    ExpressiveSegmentedGroup(title = groupTitle(SettingsCategory.STEALTH, stringResource(R.string.settings_group_others_see))) {
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.Ghost,
-                            title = appString(R.string.home_ghost_mode_freeze_last_seen),
-                            checked = stealth.ghostPresence,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_ghost_mode_freeze_last_seen) to
-                                    appString(R.string.home_keeps_your_online_status_typing_indicator)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(ghostPresence = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.GhostSwap,
-                            title = appString(R.string.ghost_profiles_title),
-                            checked = stealth.ghostProfilesEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.ghost_profiles_title) to
-                                    appString(R.string.ghost_profiles_info)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(ghostProfilesEnabled = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.ConfirmSend,
-                            title = appString(R.string.home_outbound_activity_confirmation),
-                            checked = stealth.ghostOutboundGuardPrompt,
-                            enabled = stealth.ghostPresence,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_outbound_activity_confirmation) to
-                                    appString(R.string.home_asks_for_confirmation_before_sending_messages)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(ghostOutboundGuardPrompt = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.TickSlash,
-                            title = appString(R.string.home_hide_read_receipts),
-                            checked = stealth.hideReadReceipts,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_hide_read_receipts) to
-                                    (appString(R.string.home_read_incoming_messages_privately_without_sending) +
-                                        "\n\n" + appString(R.string.hide_read_receipts_still_see_others))
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(hideReadReceipts = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.ReplyTick,
-                            title = appString(R.string.home_blue_ticks_after_reply),
-                            checked = stealth.blueTicksAfterReply,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_blue_ticks_after_reply) to
-                                    appString(R.string.home_keep_received_messages_unread_when_opening)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(blueTicksAfterReply = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.HeadphonesSlash,
-                            title = appString(R.string.home_hide_played_receipts),
-                            checked = stealth.hidePlayedReceipts,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_hide_played_receipts) to
-                                    appString(R.string.home_play_voice_notes_and_audio_messages)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(hidePlayedReceipts = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.TypingBubble,
-                            title = appString(R.string.home_hide_typing_amp_recording),
-                            checked = stealth.hideTypingRecording,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_hide_typing_amp_recording) to
-                                    appString(R.string.home_suppresses_typing_and_recording_audio_indicators)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(hideTypingRecording = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = Icons.AutoMirrored.Rounded.Forward,
-                            title = appString(R.string.home_hide_forwarded_flag),
-                            checked = stealth.hideForwardedFlag,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_hide_forwarded_flag) to
-                                    appString(R.string.home_hide_forwarded_flag_info)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(hideForwardedFlag = it) }
-                            }
-                        )
-                    }
-                }
-            }
 
-            if (showStealthKeeps) {
-                item(key = "settings_stealth_keeps") {
-                    ExpressiveSegmentedGroup(title = groupTitle(SettingsCategory.STEALTH, stringResource(R.string.settings_group_wupp_keeps))) {
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.TrashRestore,
-                            title = appString(R.string.home_anti_delete_messages_amp_statuses),
-                            checked = stealth.antiDeleteEnabled,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_anti_delete_messages_amp_statuses) to
-                                    appString(R.string.home_keeps_messages_media_and_statuses_even)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(antiDeleteEnabled = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.Hourglass,
-                            title = appString(R.string.home_disappearing_message_immunity),
-                            checked = stealth.disappearingImmunity,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_disappearing_message_immunity) to
-                                    appString(R.string.home_prevents_ephemeral_timers_from_expiring_messages)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(disappearingImmunity = it) }
-                            }
-                        )
-                        // View once isn't offered as a setting. This row only shows while it's still on from an
-                        // older version, so you can turn it off and go back to standard linking.
-                        if (bridgeStatus.isAndroidCompanion) {
-                            ExpressiveSegmentedSwitchRow(
-                                icon = WuppGlyphs.OnceRing,
-                                title = appString(R.string.home_view_once_media),
-                                checked = bridgeStatus.isAndroidCompanion,
-                                position = ExpressiveSegmentPosition.MIDDLE,
-                                onInfoClick = {
-                                    infoDialogContent = appString(R.string.home_view_once_media) to
-                                        appString(R.string.home_receives_opens_and_saves_view_once)
-                                },
-                                onCheckedChange = { wantEnabled ->
-                                    if (wantEnabled != bridgeStatus.isAndroidCompanion) {
-                                        val key = com.wa.la.ui.components.ExperimentalFeatures.VIEW_ONCE_LINKING
-                                        if (wantEnabled && !com.wa.la.ui.components.ExperimentalFeatures.hasSeen(context, key)) {
-                                            pendingExperimental = Triple(key, appString(R.string.home_view_once_media)) {
-                                                pendingViewOnceModeToggle = true
-                                            }
-                                        } else {
-                                            pendingViewOnceModeToggle = wantEnabled
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
 
-            if (showStealthScreen) {
-                item(key = "settings_stealth_screen") {
-                    ExpressiveSegmentedGroup(title = groupTitle(SettingsCategory.STEALTH, stringResource(R.string.settings_group_on_screen))) {
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.NameTag,
-                            title = appString(R.string.home_hide_contact_names_in_chats),
-                            checked = stealth.hideChatContactNames,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_hide_contact_names_in_chats) to
-                                    appString(R.string.home_replaces_contact_group_and_sender_names)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(hideChatContactNames = it) }
-                            }
-                        )
-                        ExpressiveSegmentedSwitchRow(
-                            icon = WuppGlyphs.AvatarHidden,
-                            title = appString(R.string.home_hide_profile_pictures_dps_in_chats),
-                            checked = stealth.hideChatProfilePictures,
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onInfoClick = {
-                                infoDialogContent = appString(R.string.home_hide_profile_pictures_dps_in_chats) to
-                                    appString(R.string.home_hides_contact_and_participant_profile_photos)
-                            },
-                            onCheckedChange = {
-                                viewModel.updateGlobalStealth { c -> c.copy(hideChatProfilePictures = it) }
-                            }
-                        )
-                    }
-                }
-            }
 
-            if (!isSearching && selectedCategory == SettingsCategory.STEALTH) {
-                item(key = "settings_stealth_footer") {
-                    Text(
-                        text = stringResource(R.string.settings_stealth_footer),
-                        color = colors.textSecondary,
-                        fontSize = WuppTextSize.BodySmall,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                }
-            }
 
             if (showChatsTheme) {
                 item(key = "settings_chats_theme") {
@@ -9284,92 +9033,6 @@ private fun ToolsVaultTab(
                             enabled = stealth.mediaVisibilityInGallery,
                             position = ExpressiveSegmentPosition.BOTTOM,
                             onClick = { showGalleryContactsDialog = true }
-                        )
-                    }
-                }
-            }
-
-            if (showStorageSaved) {
-                item(key = "settings_storage_saved") {
-                    ExpressiveSegmentedGroup(title = groupTitle(SettingsCategory.STORAGE, stringResource(R.string.home_saved_items))) {
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.HistoryDoc,
-                            title = appString(R.string.home_deleted_amp_edited_message_history),
-                            subtitle = appString(R.string.home_recovered_deleted_messages_and_edit_timelines),
-                            badgeText = if (savedHistoryCount > 0) "$savedHistoryCount" else null,
-                            position = ExpressiveSegmentPosition.TOP,
-                            onClick = onOpenMessageHistory
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.Vault,
-                            title = appString(R.string.home_media_vault_amp_call_recordings),
-                            subtitle = appString(R.string.home_private_folders_for_view_once_statuses),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = onOpenMediaVault
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.Sticker,
-                            title = appString(R.string.ui_sticker_studio_sticker_studio),
-                            subtitle = appString(R.string.home_create_transparent_webp_stickers),
-                            badgeText = if (customStickerCount > 0) "$customStickerCount" else null,
-                            position = ExpressiveSegmentPosition.BOTTOM,
-                            onClick = onOpenStickerStudio
-                        )
-                    }
-                }
-            }
-
-            if (showHelp) {
-                item(key = "settings_help") {
-                    ExpressiveSegmentedGroup(title = groupTitle(SettingsCategory.HELP)) {
-                        // One row: the form itself switches between bug, feature and feedback.
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.FeedbackStar,
-                            title = appString(R.string.home_give_feedback),
-                            subtitle = appString(R.string.settings_help_feedback_sub),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = { onOpenFeedback(GitHubFeedbackType.BUG) }
-                        )
-                        val hasPendingCrash = AppLogManager.hasCrashLog(context)
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.Terminal,
-                            title = appString(R.string.ui_diagnostics_logs_diagnostics_crash_logs),
-                            subtitle = if (hasPendingCrash) {
-                                appString(R.string.home_crash_report_available_save_or_share)
-                            } else if (bridgeStatus.isAndroidCompanion) {
-                                appString(R.string.home_view_once_mode_active_save_logs)
-                            } else {
-                                appString(R.string.home_save_or_share_app_and_runtime)
-                            },
-                            badgeText = when {
-                                hasPendingCrash -> appString(R.string.home_crash_log)
-                                bridgeStatus.isAndroidCompanion -> appString(R.string.ui_full_screen_media_viewer_view_once)
-                                else -> null
-                            },
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            onClick = { showDiagnosticsLogsDialog = true }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CommunityRing,
-                            title = appString(R.string.home_join_telegram_community),
-                            subtitle = appString(R.string.home_chat_with_users_share_ideas_and),
-                            position = ExpressiveSegmentPosition.MIDDLE,
-                            flashHighlightAlpha = telegramFlashAlpha.value,
-                            onClick = { com.wa.la.ui.components.openTelegramCommunity(context) }
-                        )
-                        ExpressiveSegmentedActionRow(
-                            icon = WuppGlyphs.CodeBranch,
-                            title = appString(R.string.home_github_repository),
-                            subtitle = "${BuildConfig.GITHUB_REPO} · v${BuildConfig.VERSION_NAME}",
-                            position = ExpressiveSegmentPosition.BOTTOM,
-                            onClick = {
-                                val repo = BuildConfig.GITHUB_REPO.trim().trim('/')
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo"))
-                                    )
-                                }
-                            }
                         )
                     }
                 }

@@ -7,20 +7,19 @@ import org.junit.Test
 class ScreenshotTogglePolicyTest {
 
     @Test
-    fun screenshotsAreBlockedByDefaultEvenWithAppLockAndHideInRecentsEnabled() {
-        // La always blocks screenshots inside the app.
+    fun screenshotsAreAllowedByDefaultEvenWithAppLockAndHideInRecentsEnabled() {
         val cfg = AppLockConfig(
             mode = AppLockMode.DEVICE,
             hideInRecents = true
         )
-        assertFalse(cfg.allowScreenshots)
+        assertTrue(cfg.allowScreenshots)
 
         val api34Policy = AppLockManager.resolveWindowPrivacyPolicy(cfg, sdkInt = 34)
-        assertTrue(api34Policy.useFlagSecure)
+        assertFalse(api34Policy.useFlagSecure)
         assertFalse(api34Policy.allowRecentsScreenshot)
 
         val api31Policy = AppLockManager.resolveWindowPrivacyPolicy(cfg, sdkInt = 31)
-        assertTrue(api31Policy.useFlagSecure)
+        assertFalse(api31Policy.useFlagSecure)
     }
 
     @Test
@@ -50,5 +49,18 @@ class ScreenshotTogglePolicyTest {
         val policy = AppLockManager.resolveWindowPrivacyPolicy(cfg, sdkInt = 34)
         assertFalse(policy.useFlagSecure)
         assertTrue(policy.allowRecentsScreenshot)
+    }
+
+    @Test
+    fun viewOnceTemporarilySecuresWindows() {
+        AppLockManager.setViewOnceSecureOverride(null, true)
+        try {
+            val policy = AppLockManager.resolveWindowPrivacyPolicy(AppLockConfig(), sdkInt = 34)
+            assertTrue(policy.useFlagSecure)
+            assertFalse(policy.allowRecentsScreenshot)
+        } finally {
+            AppLockManager.setViewOnceSecureOverride(null, false)
+        }
+        assertFalse(AppLockManager.resolveWindowPrivacyPolicy(AppLockConfig(), sdkInt = 34).useFlagSecure)
     }
 }

@@ -27,8 +27,8 @@ enum class AppIcon(
     CLASSIC(
         "com.wa.la.MainActivity",
         R.string.app_icon_classic,
-        R.drawable.ic_launcher_background,
-        R.drawable.ic_launcher_foreground
+        R.drawable.ic_launcher_la_background,
+        R.drawable.ic_launcher_la_foreground
     ),
     TALK(
         "com.wa.la.launcher.Talk",

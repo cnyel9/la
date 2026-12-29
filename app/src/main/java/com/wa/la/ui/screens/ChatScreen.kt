@@ -2084,14 +2084,6 @@ internal fun ChatScreen(
                                         classicMode = stealthConfig.classicFlatLook
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.ui_chat_quick_controls_privacy)) },
-                                            leadingIcon = { Icon(Icons.Rounded.Shield, null) },
-                                            onClick = {
-                                                ui.showOverflow = false
-                                                ui.showGhostOverrideSheet = true
-                                            }
-                                        )
-                                        DropdownMenuItem(
                                             text = { Text(stringResource(R.string.ui_chat_view_contact_info)) },
                                             leadingIcon = { Icon(Icons.Rounded.Person, null) },
                                             onClick = {
@@ -4458,17 +4450,6 @@ internal fun ChatScreen(
                                                     .padding(start = 14.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                if (ui.ghostMentionEveryone && chat?.isGroup == true) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .clip(CircleShape)
-                                                            .background(colors.pillActiveBg)
-                                                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                                                    ) {
-                                                        Text(stringResource(R.string.ui_chat_all), color = colors.pillActiveText, fontSize = WuppTextSize.Caption, fontWeight = FontWeight.Bold)
-                                                    }
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                }
                                                 Box(modifier = Modifier.weight(1f).padding(vertical = 5.dp)) {
                                                     if (draftIsEmpty) {
                                                         Text(
@@ -4498,7 +4479,7 @@ internal fun ChatScreen(
                                                                     chatJid = chatJid,
                                                                     text = wireText,
                                                                     quoted = ui.replyTarget,
-                                                                    ghostMentionEveryone = ui.ghostMentionEveryone,
+                                                                    ghostMentionEveryone = false,
                                                                     allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                                     explicitMentionsCsv = explicitCsv,
                                                                     linkPreview = activeDraftLinkPreview
@@ -4668,7 +4649,7 @@ internal fun ChatScreen(
                                                                     chatJid = chatJid,
                                                                     text = wireText,
                                                                     quoted = ui.replyTarget,
-                                                                    ghostMentionEveryone = ui.ghostMentionEveryone,
+                                                                    ghostMentionEveryone = false,
                                                                     allowUnsavedColdStart = allowUnsavedColdStartFlag,
                                                                     explicitMentionsCsv = explicitCsv,
                                                                     linkPreview = activeDraftLinkPreview
@@ -4905,14 +4886,6 @@ internal fun ChatScreen(
                             }
                             // Stickers open from the emoji button; this chat's wallpaper and privacy
                             // live in the chat menu (and the chat list's long-press), like WhatsApp.
-                        ) + listOfNotNull(
-                            // Optional shortcut to this chat's privacy controls (#768), off by default.
-                            if (stealthConfig.privacyInAttachMenu) {
-                                ComposerAttachItem(WuppGlyphs.AttachPrivacy, appString(R.string.chat_privacy), AttachTint.Privacy) {
-                                    ui.showAttachTray = false
-                                    ui.showGhostOverrideSheet = true
-                                }
-                            } else null
                         )
                         attachItems.chunked(ATTACH_TILES_PER_ROW).forEach { rowItems ->
                             Row(modifier = Modifier.fillMaxWidth()) {

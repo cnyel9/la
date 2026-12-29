@@ -135,6 +135,9 @@ object Whatsbridge {
     fun setGhostPresence(enabled: Boolean) = nativeSetGhostPresence(enabled)
 
     @JvmStatic
+    fun sendOwnPresence(unavailable: Boolean) = nativeSendOwnPresence(unavailable)
+
+    @JvmStatic
     fun connectClient() = nativeConnectClient()
 
     @JvmStatic
@@ -675,6 +678,8 @@ object Whatsbridge {
 
     private external fun nativeInitClient(filesDir: String, callback: NativeBridgeCallback)
     private external fun nativeSetGhostPresence(enabled: Boolean)
+
+    private external fun nativeSendOwnPresence(unavailable: Boolean)
     private external fun nativeConnectClient()
     private external fun nativeDisconnectClient()
     private external fun nativeShutdownClient()

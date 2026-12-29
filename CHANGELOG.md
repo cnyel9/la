@@ -1,3 +1,11 @@
+## [1.1.5] - 2026-12-29
+
+- Based on Wupp v1.1.5 with La branding and release signing.
+- View Once can open inside La after Android Companion relinking; temporary files are deleted on close.
+- Screenshots allowed outside View Once; View Once viewer remains secure.
+- Removed stealth controls and behavior; normal receipt, typing, forwarding, disappearing-message, and online-presence behavior restored.
+- HD and Original media quality retained.
+
 ## [1.0.3] - 2026-12-29
 
 - Statuses count as seen on WhatsApp as soon as you open them, like the official app. The "Mark viewed" button is gone.
