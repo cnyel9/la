@@ -280,6 +280,36 @@ internal fun ChatSettingsPopups(
         )
     }
 
+    if (ui.showChatHistorySheet) {
+        LaunchedEffect(deletedHistory, editedHistory) {
+            val histJids = (deletedHistory + editedHistory)
+                .asSequence()
+                .filter { it.chatJid == chatJid && !it.isFromMe }
+                .map { it.senderJid }
+                .filter { it.contains("@") }
+                .distinct()
+                .toList()
+            if (histJids.isNotEmpty()) viewModel.resolveParticipantsLocally(histJids)
+        }
+        MessageHistorySheet(
+            deletedMessages = deletedHistory,
+            editedMessages = editedHistory,
+            allEdits = allEditsHistory,
+            chats = allChats,
+            initialChatJid = chatJid,
+            onJumpToChat = { targetJid ->
+                if (targetJid != chatJid) onOpenContactInfo(targetJid)
+            },
+            onDeleteEntry = { viewModel.deleteMessageHistoryItem(it) },
+            onClearAll = { scoped -> viewModel.clearAllMessageHistory(scoped) },
+            onDismiss = { ui.showChatHistorySheet = false },
+            participantMeta = people.participantMeta,
+            contacts = allContacts,
+            ownJid = bridgeStatus.ownJid,
+            ownLid = bridgeStatus.ownLid
+        )
+    }
+
     if (ui.showWallpaperDialog) {
         val chatTitle = chat?.name?.takeIf { it.isNotBlank() } ?: chatJid.substringBefore("@")
         WallpaperPickerDialog(
