@@ -1072,7 +1072,6 @@ fun ContactInfoScreen(
                             )
                         }
 
-                        }
                     }
                 }
 
@@ -2126,6 +2125,68 @@ fun ContactInfoScreen(
         }
     }
 
+    // Per-Chat Quick Controls & Privacy Overrides Sheet
+    if (showGhostPrivacySheet) {
+        val chatSavedCount = remember(deletedHistory, editedHistory, chatJid) {
+            (deletedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id } +
+                editedHistory.asSequence().filter { it.chatJid == chatJid }.map { it.id }).toSet().size
+        }
+        PerChatQuickControlsSheet(
+            chat = chat,
+            chatJid = chatJid,
+            effectivePrivacy = effectivePrivacy,
+            stealthConfig = stealthConfig,
+            savedHistoryCount = chatSavedCount,
+            onSavePrivacyOverride = { r, p, t -> viewModel.saveChatPrivacyOverride(chatJid, r, p, t) },
+            onClearPrivacyOverride = { viewModel.clearChatPrivacyOverride(chatJid) },
+            onSetGalleryVisibility = { viewModel.setChatMediaVisibility(chatJid, it) },
+            onTogglePin = { chat?.let { viewModel.togglePinChat(it) } },
+            onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
+            onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
+            onToggleLock = {
+                chat?.let {
+                    if (!it.isLocked) keepOpenAfterLocking(chatJid, it.jid)
+                    viewModel.setChatLock(it.jid, !it.isLocked)
+                }
+            },
+            onOpenWallpaper = { showWallpaperDialog = true },
+            onOpenChatHistory = { showChatHistorySheet = true },
+            onSetHideChatNames = { enabled -> viewModel.setChatHideNames(chatJid, enabled) },
+            onSetHideChatDps = { enabled -> viewModel.setChatHideDps(chatJid, enabled) },
+            onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(chatJid, mode) },
+            onSetHideChatNamesAndDps = { enabled -> viewModel.setChatHideNamesAndDps(chatJid, enabled) },
+            onSetKeepHistory = { keep -> viewModel.setChatKeepsHistory(chatJid, keep) },
+            onDismiss = { showGhostPrivacySheet = false }
+        )
+    }
+
+    if (showChatHistorySheet) {
+        LaunchedEffect(deletedHistory, editedHistory) {
+            val histJids = (deletedHistory + editedHistory)
+                .asSequence()
+                .filter { it.chatJid == chatJid && !it.isFromMe }
+                .map { it.senderJid }
+                .filter { it.contains("@") }
+                .distinct()
+                .toList()
+            if (histJids.isNotEmpty()) viewModel.resolveParticipantsLocally(histJids)
+        }
+        MessageHistorySheet(
+            deletedMessages = deletedHistory,
+            editedMessages = editedHistory,
+            allEdits = allEditsHistory,
+            chats = allChats,
+            initialChatJid = chatJid,
+            onJumpToChat = { targetJid -> onOpenChat(targetJid) },
+            onDeleteEntry = { viewModel.deleteMessageHistoryItem(it) },
+            onClearAll = { scoped -> viewModel.clearAllMessageHistory(scoped) },
+            onDismiss = { showChatHistorySheet = false },
+            participantMeta = participantMeta,
+            contacts = allContacts,
+            ownJid = bridgeStatus.ownJid,
+            ownLid = bridgeStatus.ownLid
+        )
+    }
 }
 
 @Composable
