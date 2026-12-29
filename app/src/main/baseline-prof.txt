@@ -13,8 +13,8 @@
 # androidx.baselineprofile) would be tighter; this one favours "everything is compiled".
 
 # Wupp app code: screens, components, view models, services, data layer.
-HSPLcom/wa/beastclient/**->**(**)**
-Lcom/wa/beastclient/**;
+HSPLcom/wa/la/**->**(**)**
+Lcom/wa/la/**;
 
 # JNI bridge to the Rust engine.
 HSPLcom/wa/bridge/**->**(**)**

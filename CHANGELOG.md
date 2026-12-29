@@ -1,3 +1,26 @@
+## [1.0.3] - 2026-12-29
+
+- Statuses count as seen on WhatsApp as soon as you open them, like the official app. The "Mark viewed" button is gone.
+- Screenshots inside La are always blocked, so the "Allow screenshots" switch is gone.
+- Removed Saved items: deleted-message history, the media vault and Sticker Studio.
+- View Once photos and videos are opened in the official app and are never saved in La.
+
+## [1.0.2] - 2026-12-28
+
+- Smooth mode is off by default, so the glass blur stays on every phone.
+- Removed the "Receive pre-release updates" switch and the Help and feedback page.
+
+## [1.0.1] - 2026-12-28
+
+- Signed with La's own release key, so updates install over this version without logging you out.
+- Dependabot pull requests are off until La is stable.
+
+## [1.0.0] - 2026-12-28
+
+- First La release: a WhatsApp companion app that keeps HD and Original photo and video quality.
+- No Stealth features: no Ghost mode, hidden receipts, anti-delete or offline mode.
+- Glass bars and buttons drawn with Haze.
+
 # Changelog
 
 ## [Unreleased]
