@@ -1472,6 +1472,7 @@ internal fun ChatMediaPopups(
 ) {
     val colors = LocalWaColors.current
     val context = LocalContext.current
+    val bridgeStatus by WaRealtimeService.bridgeStatus.collectAsStateWithLifecycle()
     ui.pendingViewOnceSheetTarget?.let { target ->
         val isStub = com.wa.la.core.service.WaRealtimeService.isViewOnceStubWithoutKeys(target)
         val kindLabel = when (target.msgType.uppercase()) {
@@ -1491,10 +1492,10 @@ internal fun ChatMediaPopups(
             },
             text = {
                 Text(
-                    text = if (isStub) {
-                        appString(R.string.chat_whatsapp_did_not_include_decryption_keys)
-                    } else {
-                        appString(R.string.view_once_download_without_seen)
+                    text = when {
+                        isStub -> appString(R.string.chat_whatsapp_did_not_include_decryption_keys)
+                        !bridgeStatus.isAndroidCompanion -> appString(R.string.home_to_receive_and_save_view_once)
+                        else -> appString(R.string.view_once_download_without_seen)
                     },
                     color = colors.textSecondary,
                     fontSize = WuppTextSize.Body
@@ -1503,12 +1504,16 @@ internal fun ChatMediaPopups(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.downloadViewOnce(target)
+                        if (bridgeStatus.isAndroidCompanion) viewModel.downloadViewOnce(target)
+                        else viewModel.relinkForViewOnceMode(true)
                         ui.pendingViewOnceSheetTarget = null
                     }
                 ) {
                     Text(
-                        text = appString(R.string.view_once_download_only),
+                        text = appString(
+                            if (bridgeStatus.isAndroidCompanion) R.string.view_once_download_only
+                            else R.string.home_re_link_as_android
+                        ),
                         color = colors.brightGreen,
                         fontWeight = FontWeight.SemiBold
                     )
