@@ -513,8 +513,6 @@ fun HomeScreen(
     communitiesListState: LazyListState = rememberLazyListState(),
     callsListState: LazyListState = rememberLazyListState(),
     toolsListState: LazyListState = rememberLazyListState(),
-    highlightTelegramInSettings: Boolean = false,
-    onTelegramSettingsHighlightConsumed: () -> Unit = {},
     pendingShortcutAction: com.wa.la.core.shortcuts.AppShortcutManager.StaticShortcutAction? = null,
     onShortcutActionConsumed: () -> Unit = {},
     onCameraCaptured: (List<com.wa.la.ui.camera.CapturedMedia>) -> Unit = {}
@@ -1768,8 +1766,6 @@ fun HomeScreen(
                 customStickerCount = customStickers.size,
                 editProfileRequestNonce = editProfileRequestNonce,
                 isTabActive = isActive,
-                highlightTelegramInSettings = highlightTelegramInSettings,
-                onTelegramHighlightConsumed = onTelegramSettingsHighlightConsumed,
                 onOpenMessageHistory = {
                     messageHistoryChatFilter = null
                     showMessageHistorySheet = true
@@ -7268,8 +7264,6 @@ private fun ToolsVaultTab(
     customStickerCount: Int = 0,
     editProfileRequestNonce: Int = 0,
     isTabActive: Boolean = false,
-    highlightTelegramInSettings: Boolean = false,
-    onTelegramHighlightConsumed: () -> Unit = {},
     onOpenMessageHistory: () -> Unit = {},
     onOpenMediaVault: () -> Unit = {},
     onOpenStickerStudio: () -> Unit = {},
@@ -7306,31 +7300,6 @@ private fun ToolsVaultTab(
     // Leaving the You tab and coming back keeps the open settings page and its scroll spot, so you
     // can check a change on another tab and come straight back to it (#506). Only back or the
     // top-left arrow returns to the main list.
-    val telegramFlashAlpha = remember { Animatable(0f) }
-    var pendingTelegramFlash by remember { mutableStateOf(false) }
-    LaunchedEffect(isTabActive, highlightTelegramInSettings) {
-        if (isTabActive && highlightTelegramInSettings && !pendingTelegramFlash) {
-            pendingTelegramFlash = true
-            onTelegramHighlightConsumed()
-        }
-    }
-    LaunchedEffect(pendingTelegramFlash) {
-        if (pendingTelegramFlash) {
-            selectedCategory = SettingsCategory.HELP
-            settingsSearchQuery = ""
-            kotlinx.coroutines.delay(180L)
-            val targetIdx = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
-            if (targetIdx > 0) {
-                listState.animateScrollToItem(targetIdx)
-            }
-            kotlinx.coroutines.delay(100L)
-            repeat(3) {
-                telegramFlashAlpha.animateTo(1f, animationSpec = WuppMotion.fade(WuppMotion.MEDIUM_MS))
-                telegramFlashAlpha.animateTo(0f, animationSpec = WuppMotion.fade(WuppMotion.LONG_MS))
-            }
-            pendingTelegramFlash = false
-        }
-    }
     var infoDialogContent by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showAccountSwitcherSheet by remember { mutableStateOf(false) }
     var showProfileEditorDialog by remember { mutableStateOf(false) }
