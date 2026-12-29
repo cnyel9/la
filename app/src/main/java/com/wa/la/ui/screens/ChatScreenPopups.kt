@@ -160,6 +160,37 @@ internal fun ChatSettingsPopups(
     runWithOutboundGuard: (() -> Unit) -> Unit
 ) {
     val colors = LocalWaColors.current
+    // Per-Chat Quick Controls & Privacy Sheet
+    if (ui.showGhostOverrideSheet) {
+        PerChatQuickControlsSheet(
+            chat = chat,
+            chatJid = chatJid,
+            effectivePrivacy = effectivePrivacy,
+            stealthConfig = stealthConfig,
+            onSetGalleryVisibility = { overrideVisible ->
+                viewModel.setChatMediaVisibility(chatJid, overrideVisible)
+            },
+            onTogglePin = { chat?.let { viewModel.togglePinChat(it) } },
+            onToggleMute = { chat?.let { viewModel.muteChats(listOf(it.jid), !it.isMuted) } },
+            onToggleFavorite = { chat?.let { viewModel.toggleFavoriteChat(it) } },
+            onToggleLock = {
+                chat?.let {
+                    // Locking the chat you're in keeps it open until Wupp goes to the background (#649).
+                    if (!it.isLocked) {
+                        com.wa.la.domain.security.AppLockManager.markChatUnlocked(chatJid)
+                        com.wa.la.domain.security.AppLockManager.markChatUnlocked(it.jid)
+                    }
+                    viewModel.setChatLock(it.jid, !it.isLocked)
+                }
+            },
+            onOpenWallpaper = { ui.showWallpaperDialog = true },
+            onSetTextDirection = { mode -> viewModel.setPerChatTextDirection(chatJid, mode) },
+            contactsByJid = people.contactsByJid,
+            lidToPn = people.lidToPnMap,
+            onDismiss = { ui.showGhostOverrideSheet = false }
+        )
+    }
+
     if (ui.showStickerStudioDialog) {
         StickerStudioDialog(
             canSendNow = canSendOutbound,

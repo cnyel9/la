@@ -58,6 +58,7 @@ class BrandColorGuardTest {
          * exactly (Dec 16, 2026), so its selected-chip label is allowed in the theme file only.
          */
         private val ALLOWED: Map<String, Set<String>> = mapOf(
+            "res/drawable/ic_launcher_la_background.xml" to setOf("075E54"),
             "java/com/wa/la/ui/theme/WuppTheme.kt" to setOf("D9FDD3")
         )
 

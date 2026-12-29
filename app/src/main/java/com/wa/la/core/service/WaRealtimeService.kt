@@ -756,16 +756,20 @@ class WaRealtimeService : Service() {
                 dao.deleteShowcaseMessages()
                 dao.deleteShowcaseStatuses()
                 val privateMediaRoot = EagerMediaVault.mediaDir(applicationContext).canonicalFile
-                val staleViewOnceIds = dao.getViewOnceMediaRefs()
-                    .filter { it.localMediaPath.isNotBlank() }
-                    .onEach { ref ->
+                var viewOnceAfterId = ""
+                while (true) {
+                    val refs = dao.getViewOnceMediaRefs(afterId = viewOnceAfterId, limit = 500)
+                    if (refs.isEmpty()) break
+                    refs.forEach { ref ->
                         runCatching {
                             val file = File(ref.localMediaPath).canonicalFile
                             if (file.toPath().startsWith(privateMediaRoot.toPath())) file.delete()
                         }
                     }
-                    .map { it.id }
-                if (staleViewOnceIds.isNotEmpty()) dao.clearLocalMediaPaths(staleViewOnceIds)
+                    dao.clearLocalMediaPaths(refs.map { it.id })
+                    if (refs.size < 500) break
+                    viewOnceAfterId = refs.last().id
+                }
                 // Issue #65: Auto-purge expired statuses and remove stale cached files. Kept as
                 // long as "Keep statuses for" says (#574), 24 hours by default.
                 val statusCutoff = System.currentTimeMillis() - StealthMatrixManager.statusKeepWindowMs()

@@ -196,8 +196,8 @@ interface WaDao {
         return all
     }
 
-    @Query("SELECT id, chat_jid, local_media_path, is_view_once, is_deleted_by_sender FROM messages WHERE is_view_once = 1 AND local_media_path IS NOT NULL AND local_media_path != ''")
-    suspend fun getViewOnceMediaRefs(): List<MessageMediaRef>
+    @Query("SELECT id, chat_jid, local_media_path, is_view_once, is_deleted_by_sender FROM messages WHERE is_view_once = 1 AND id > :afterId AND local_media_path IS NOT NULL AND local_media_path != '' ORDER BY id LIMIT :limit")
+    suspend fun getViewOnceMediaRefs(afterId: String = "", limit: Int = 500): List<MessageMediaRef>
 
     /** Forgets the downloaded file of these messages; they show "tap to download" again (#464). */
     @Query("UPDATE messages SET local_media_path = NULL WHERE id IN (:ids)")

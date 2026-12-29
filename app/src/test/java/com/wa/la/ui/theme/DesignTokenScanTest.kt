@@ -87,7 +87,7 @@ class DesignTokenScanTest {
             "com/wa/la/ui/components/DocumentMessageCard.kt" to 7,
             "com/wa/la/ui/components/DoodleBackground.kt" to 12,
             "com/wa/la/ui/components/ExpressiveKit.kt" to 1,
-            "com/wa/la/ui/components/FullScreenMediaViewer.kt" to 8,
+            "com/wa/la/ui/components/FullScreenMediaViewer.kt" to 6,
             "com/wa/la/ui/components/FullScreenStatusViewer.kt" to 9,
             "com/wa/la/ui/components/GlassChrome.kt" to 6,
             "com/wa/la/ui/components/HomeAppearanceSheet.kt" to 4,
