@@ -43,8 +43,8 @@ data class AppLockConfig(
     /** Show who wrote and what they said in notifications even while Wupp is locked. */
     val showNotificationContentWhileLocked: Boolean = false,
     val hideLockedChatsBehindLock: Boolean = false,
-    /** La: screenshots inside the app are never allowed, so this stays false. */
-    val allowScreenshots: Boolean = false,
+    /** La allows screenshots in its own UI. View Once media opens in the official app. */
+    val allowScreenshots: Boolean = true,
     val hasCustomPin: Boolean = false,
     val hasSecretCode: Boolean = false
 )
@@ -65,7 +65,6 @@ object AppLockManager {
     private const val KEY_HIDE_RECENTS = "applock_hide_recents"
     private const val KEY_NOTIF_CONTENT_WHILE_LOCKED = "applock_notification_content_while_locked"
     private const val KEY_HIDE_LOCKED_CHATS = "applock_hide_locked_chats"
-    private const val KEY_ALLOW_SCREENSHOTS = "applock_allow_screenshots"
     private const val KEY_PIN_SALT = "applock_pin_salt"
     private const val KEY_PIN_HASH = "applock_pin_hash"
     private const val KEY_SECRET_CODE_SALT = "applock_secret_code_salt"
@@ -130,7 +129,7 @@ object AppLockManager {
                 hideInRecents = prefs.getBoolean(KEY_HIDE_RECENTS, true),
                 showNotificationContentWhileLocked = prefs.getBoolean(KEY_NOTIF_CONTENT_WHILE_LOCKED, false),
                 hideLockedChatsBehindLock = prefs.getBoolean(KEY_HIDE_LOCKED_CHATS, false) || hasSecretCode,
-                allowScreenshots = false,
+                allowScreenshots = true,
                 hasCustomPin = hasPin,
                 hasSecretCode = hasSecretCode
             )
@@ -340,12 +339,6 @@ object AppLockManager {
         if (!effectiveHide) {
             hideLockedChatsAgain()
         }
-    }
-
-    fun setAllowScreenshots(allow: Boolean) {
-        // La: screenshots stay blocked, whatever a restored backup says.
-        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, false).apply()
-        _config.value = _config.value.copy(allowScreenshots = false)
     }
 
     internal fun resolveWindowPrivacyPolicy(

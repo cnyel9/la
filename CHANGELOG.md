@@ -1635,3 +1635,7 @@ First public release of Wupp (`com.wupp.app`).
 - 🛡️ **Connection & Sync Safeguards:** `Chrome (Mac OS)` fingerprint, `90s` sync cooldowns, jittered media/avatar workers, dead-channel skipping, Error 463 unknown-number outbound guard, and 14-day primary heartbeat tracker.
 - 🔗 **Setup & Real-Time Fixes:** mandatory QR or phone link-code onboarding, dual event queues so history sync never drops live messages, plus fixed channel images, profile pictures, and initial statuses.
 - 📦 **Multi-ABI Signed Releases & Updater:** `arm64-v8a` and multi-ABI `universal` APKs that update in place without logging out, plus in-app GitHub updates and bug/feedback forms.
+## [1.0.4] - 2026-12-29
+
+- Screenshots work throughout La; View Once still opens in WhatsApp.
+

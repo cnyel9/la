@@ -7,20 +7,20 @@ import org.junit.Test
 class ScreenshotTogglePolicyTest {
 
     @Test
-    fun screenshotsAreBlockedByDefaultEvenWithAppLockAndHideInRecentsEnabled() {
-        // La always blocks screenshots inside the app.
+    fun screenshotsAreAllowedByDefaultEvenWithAppLockAndHideInRecentsEnabled() {
+        // La allows screenshots in its own UI. Hiding the app in Recents stays independent.
         val cfg = AppLockConfig(
             mode = AppLockMode.DEVICE,
             hideInRecents = true
         )
-        assertFalse(cfg.allowScreenshots)
+        assertTrue(cfg.allowScreenshots)
 
         val api34Policy = AppLockManager.resolveWindowPrivacyPolicy(cfg, sdkInt = 34)
-        assertTrue(api34Policy.useFlagSecure)
+        assertFalse(api34Policy.useFlagSecure)
         assertFalse(api34Policy.allowRecentsScreenshot)
 
         val api31Policy = AppLockManager.resolveWindowPrivacyPolicy(cfg, sdkInt = 31)
-        assertTrue(api31Policy.useFlagSecure)
+        assertFalse(api31Policy.useFlagSecure)
     }
 
     @Test
