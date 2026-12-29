@@ -58,12 +58,6 @@ import com.wa.la.ui.MainViewModel
 import com.wa.la.ui.calling.OfficialWhatsAppCoexistenceDialog
 import com.wa.la.ui.components.AppLockOverlay
 import com.wa.la.ui.components.AppUpdateDialog
-import com.wa.la.ui.components.PREF_TELEGRAM_COMMUNITY_PROMPTED
-import com.wa.la.ui.components.PREF_TELEGRAM_SETTINGS_HIGHLIGHT_DONE
-import com.wa.la.ui.components.TelegramCommunityDialog
-import com.wa.la.ui.components.openTelegramCommunity
-import com.wa.la.ui.components.shouldHighlightTelegramInSettings
-import com.wa.la.ui.components.shouldPromptTelegramCommunity
 import com.wa.la.ui.screens.ChatScreen
 import com.wa.la.ui.screens.ContactInfoScreen
 import com.wa.la.ui.screens.FirstInstallSetupScreen
@@ -346,36 +340,6 @@ open class WuppActivity : FragmentActivity() {
             }
             val showFullScreenCallsPrompt = fullScreenCallsPromptWanted && setupDone && bridgeStatus.isLoggedIn &&
                 !isAppLocked && !showOfficialCoexistenceDialog && !showUpdatePrompt
-            var telegramCommunityDismissed by remember {
-                mutableStateOf(setupPrefs.getBoolean(PREF_TELEGRAM_COMMUNITY_PROMPTED, false))
-            }
-            var telegramSettingsHighlightDone by remember {
-                mutableStateOf(setupPrefs.getBoolean(PREF_TELEGRAM_SETTINGS_HIGHLIGHT_DONE, false))
-            }
-            val highlightTelegramInSettings = shouldHighlightTelegramInSettings(
-                setupDone = setupDone,
-                isLoggedIn = bridgeStatus.isLoggedIn,
-                alreadyHighlighted = telegramSettingsHighlightDone
-            )
-            val canShowTelegramCommunity = shouldPromptTelegramCommunity(
-                setupDone = setupDone,
-                isLoggedIn = bridgeStatus.isLoggedIn,
-                isAppLocked = isAppLocked,
-                alreadyPrompted = telegramCommunityDismissed,
-                hasActiveChatOpen = WuppBackStackOps.hasActiveConversationRoute(backStack),
-                isCallActive = callUiState.phase != CallPhase.IDLE,
-                hasHigherPriorityDialog = showOfficialCoexistenceDialog || showUpdatePrompt || showFullScreenCallsPrompt
-            )
-            var telegramPromptReady by remember { mutableStateOf(false) }
-            LaunchedEffect(canShowTelegramCommunity) {
-                if (canShowTelegramCommunity) {
-                    kotlinx.coroutines.delay(350L)
-                    telegramPromptReady = true
-                } else {
-                    telegramPromptReady = false
-                }
-            }
-
             LaunchedEffect(accountGeneration) {
                 WuppBackStackOps.resetToHomeOnAccountGenerationChange(
                     backStack,
@@ -595,13 +559,6 @@ open class WuppActivity : FragmentActivity() {
                                     communitiesListState = communitiesListState,
                                     callsListState = callsListState,
                                     toolsListState = toolsListState,
-                                    highlightTelegramInSettings = highlightTelegramInSettings,
-                                    onTelegramSettingsHighlightConsumed = {
-                                        setupPrefs.edit()
-                                            .putBoolean(PREF_TELEGRAM_SETTINGS_HIGHLIGHT_DONE, true)
-                                            .apply()
-                                        telegramSettingsHighlightDone = true
-                                    },
                                     pendingShortcutAction = requestedShortcutAction.takeIf { !isAppLocked },
                                     onShortcutActionConsumed = { pendingShortcutAction.value = null },
                                     onCameraCaptured = { media ->
@@ -723,20 +680,6 @@ open class WuppActivity : FragmentActivity() {
                         onInstallExternal = { apkFile -> vm.installExternalApkFallback(apkFile) },
                         onSkipVersion = { vm.dismissUpdatePrompt(skipVersion = false) },
                         onDismiss = { vm.dismissUpdatePrompt(skipVersion = false) }
-                    )
-                }
-
-                if (canShowTelegramCommunity && telegramPromptReady) {
-                    TelegramCommunityDialog(
-                        onJoin = {
-                            setupPrefs.edit().putBoolean(PREF_TELEGRAM_COMMUNITY_PROMPTED, true).apply()
-                            telegramCommunityDismissed = true
-                            openTelegramCommunity(this@WuppActivity)
-                        },
-                        onDismiss = {
-                            setupPrefs.edit().putBoolean(PREF_TELEGRAM_COMMUNITY_PROMPTED, true).apply()
-                            telegramCommunityDismissed = true
-                        }
                     )
                 }
 

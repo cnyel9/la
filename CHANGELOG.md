@@ -1,3 +1,7 @@
+## [1.1.6] - 2026-12-29
+
+- Removed the first-run La Community Telegram pop-up.
+
 ## [1.1.5] - 2026-12-29
 
 - Based on Wupp v1.1.5 with La branding and release signing.
