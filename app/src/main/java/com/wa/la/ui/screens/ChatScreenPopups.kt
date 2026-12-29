@@ -167,6 +167,8 @@ internal fun ChatSettingsPopups(
             chatJid = chatJid,
             effectivePrivacy = effectivePrivacy,
             stealthConfig = stealthConfig,
+            onSavePrivacyOverride = { _, _, _ -> },
+            onClearPrivacyOverride = {},
             onSetGalleryVisibility = { overrideVisible ->
                 viewModel.setChatMediaVisibility(chatJid, overrideVisible)
             },
